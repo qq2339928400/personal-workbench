@@ -600,7 +600,11 @@
   }
 
   function openModal(html) { $('modal').innerHTML = html; $('modalMask').classList.add('show'); }
-  function closeModal() { $('modalMask').classList.remove('show'); }
+  var formPasteHandler = null;
+  function closeModal() {
+    $('modalMask').classList.remove('show');
+    if (formPasteHandler) { document.removeEventListener('paste', formPasteHandler); formPasteHandler = null; }
+  }
   $('modalMask').onclick = function (e) { if (e.target === $('modalMask')) closeModal(); };
 
   function openRoomForm(r) {
@@ -712,11 +716,12 @@
     var imageKey = null;
     sc.fields.forEach(function (f) {
       var v = row && row[f.k] != null ? row[f.k] : '';
-      html += '<div class="field"><label>' + f.l + '</label>';
+      html += '<div class="field"><label>' + f.l + (f.t === 'image' ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（可 Ctrl+V 粘贴）</span>' : '') + '</label>';
       if (f.t === 'image') {
         imageKey = f.k;
-        html += '<div class="img-field"><img id="fimg_thumb" class="img-thumb' + (v ? '' : ' ph') + '" src="' + (v ? esc(v) : '') + '" alt="预览">' +
-                (v ? '' : '<span style="font-size:12px;color:var(--muted)">暂无图片</span>') +
+        var placeholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        html += '<div class="img-field"><img id="fimg_thumb" class="img-thumb' + (v ? '' : ' ph') + '" src="' + (v ? esc(v) : placeholder) + '" alt="">' +
+                '<span id="fimgEmpty" style="font-size:12px;color:var(--muted)' + (v ? ';display:none' : '') + '">暂无图片</span>' +
                 '<div class="img-actions"><button class="btn sm" id="fimgPick" type="button">选择图片</button><button class="btn ghost sm" id="fimgClear" type="button" style="' + (v ? '' : 'display:none') + '">移除</button></div></div>' +
                 '<input type="file" id="fimgInput" accept="image/*">';
       }
@@ -730,19 +735,35 @@
     $('mCancel').onclick = closeModal;
     var pickedFile = null, curUrl = row && row[imageKey] ? row[imageKey] : '', removed = false;
     if (imageKey) {
-      $('fimgPick').onclick = function () { $('fimgInput').click(); };
-      $('fimgInput').onchange = function () {
-        var f = this.files[0]; if (!f) return;
-        if (f.size > 10 * 1024 * 1024) { toast('图片超过 10MB'); this.value = ''; return; }
+      var EMPTY_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      function setPickedImage(f) {
+        if (f.size > 10 * 1024 * 1024) { toast('图片超过 10MB'); return; }
         pickedFile = f; removed = false;
         $('fimg_thumb').src = URL.createObjectURL(f); $('fimg_thumb').classList.remove('ph');
-        $('fimgClear').style.display = '';
-      };
+        $('fimgEmpty').style.display = 'none'; $('fimgClear').style.display = '';
+      }
+      $('fimgPick').onclick = function () { $('fimgInput').click(); };
+      $('fimgInput').onchange = function () { var f = this.files[0]; if (f) setPickedImage(f); };
       $('fimgClear').onclick = function () {
         pickedFile = null; removed = true;
-        $('fimg_thumb').src = ''; $('fimg_thumb').classList.add('ph'); $('fimgInput').value = '';
+        $('fimg_thumb').src = EMPTY_IMG; $('fimg_thumb').classList.add('ph');
+        $('fimgEmpty').style.display = ''; $('fimgInput').value = '';
         this.style.display = 'none';
       };
+      // 表单打开时支持 Ctrl+V 粘贴剪贴板图片（仅图片，不影响文本粘贴）
+      if (formPasteHandler) document.removeEventListener('paste', formPasteHandler);
+      formPasteHandler = function (e) {
+        if (!$('modalMask').classList.contains('show') || !$('fimg_thumb')) return;
+        var items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].kind === 'file' && items[i].type.indexOf('image/') === 0) {
+            var f = items[i].getAsFile();
+            if (f) { e.preventDefault(); setPickedImage(f); toast('已粘贴图片'); return; }
+          }
+        }
+      };
+      document.addEventListener('paste', formPasteHandler);
     }
     $('mSave').onclick = function () {
       var obj = {};
