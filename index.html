@@ -157,11 +157,17 @@
   var BUCKET = 'chat-files';
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---- 配置（存 localStorage，部署后每个浏览器填一次；也可把这两个值写死在下方常量里）----
+  // ---- 配置：默认值写死，所有人打开即用；localStorage 有有效配置时以其为准（便于自己换项目）----
+  var DEFAULT_CFG = {
+    url: 'https://ktdqtdezjmiqmblgvsli.supabase.co',
+    key: 'sb_publishable_JemNHSkl1XwRpZQnU0yDYA_lhsTnlVD'
+  };
   var saved = {};
-  try { saved = JSON.parse(localStorage.getItem('supabase-chat-cfg') || '{}'); } catch (e) {}
-  $('cfgUrl').value = saved.url || '';
-  $('cfgKey').value = saved.key || '';
+  try { saved = JSON.parse(localStorage.getItem('supabase-chat-cfg') || '{}') || {}; } catch (e) {}
+  if (!saved.url) saved.url = DEFAULT_CFG.url;
+  if (!saved.key) saved.key = DEFAULT_CFG.key;
+  $('cfgUrl').value = saved.url;
+  $('cfgKey').value = saved.key;
 
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
