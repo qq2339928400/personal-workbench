@@ -154,6 +154,16 @@
   .scard .cta { font-size:11px; color:var(--accent); flex:1; line-height:1.5; }
   .copybtn { border:1px solid var(--line); background:#fff; color:var(--purple); border-radius:7px; padding:6px 12px; font-size:11.5px; cursor:pointer; flex:0 0 auto; }
   .copybtn:hover { background:var(--soft); border-color:var(--accent); }
+  .authbox { display:flex; align-items:center; gap:10px; }
+  .authbtn { border:1px solid var(--line); background:#fff; color:var(--purple); border-radius:18px; padding:7px 14px; font-size:12px; cursor:pointer; }
+  .authbtn:hover { border-color:var(--accent); background:var(--soft); }
+  .authbtn.solid { background:var(--purple); color:#fff; border-color:var(--purple); }
+  .mailbox { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mailbox .uico { width:28px; height:28px; border-radius:50%; background:var(--soft); color:var(--purple); display:grid; place-items:center; flex:0 0 28px; font-size:12px; }
+  .acct-panel { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .acct-panel .btn { margin-right:2px; }
+  .acct-mail { font-size:13.5px; font-weight:600; }
+  .lock-note { font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.6; }
   @media(max-width:900px){ .stat-grid{grid-template-columns:repeat(2,1fr);} .room-grid{grid-template-columns:1fr 1fr;} .grid2{grid-template-columns:1fr;} .script-grid{grid-template-columns:1fr;} }
 </style>
 </head>
@@ -184,6 +194,9 @@
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input id="search" placeholder="搜索当前列表…"></div>
       <div class="top-actions">
         <div class="clock"><div class="date" id="date"></div><div class="time" id="time"></div></div>
+        <div class="authbox" id="authBox">
+          <button class="authbtn solid" id="authBtn">管理员登录</button>
+        </div>
         <div class="avatar" id="myAvatar">我</div>
       </div>
     </div>
@@ -273,14 +286,24 @@
       </section>
 
       <section class="view" id="view-settings">
-        <div class="vhead"><div><h2>权限设置</h2><p>轻量口令制说明与当前身份</p></div></div>
+        <div class="vhead"><div><h2>权限设置</h2><p>管理员账户、密码与权限机制</p></div></div>
+        <div class="card panel">
+          <div class="panel-title"><span class="bar"></span>管理员账户</div>
+          <div class="acct-panel" id="acctPanel">
+            <span class="acct-mail" id="acctMail">未登录</span>
+            <button class="btn" id="acctLoginBtn">登录</button>
+            <button class="btn ghost" id="acctPwdBtn" style="display:none">修改密码</button>
+            <button class="btn ghost" id="acctLogoutBtn" style="display:none">退出登录</button>
+          </div>
+          <div class="lock-note">管理员账户由 Supabase Auth 管理：登录后才能新增/编辑客户、产品、供应商和房间。聊天室对访客保持开放。<br>忘记密码可用登录框里的「忘记密码？」通过邮箱重置（需先在 Supabase 后台配置重定向地址）。</div>
+        </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>当前身份</div>
           <p style="font-size:13px;line-height:1.8">昵称：<b id="setNick">未设置</b><br>已解锁群主权限的房间：<b id="setAdminRooms">0</b> 个</p>
         </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>权限机制说明</div>
-          <div class="notice">本期采用<b>轻量口令制</b>：创建房间时设置群主口令，成员进房后点"群主登录"输入口令，验证通过即可在本机删除该房间消息（权限记在浏览器本地）。<br><b>局限</b>：口令校验在前端，懂技术的人可绕过；适合防误发、防乱发，不适合对抗恶意。<br>如需真正强制权限，需升级为 <b>Supabase Auth 登录 + RLS 行级策略</b>（后续可做）。</div>
+          <div class="notice">管理模块用 <b>Supabase Auth + RLS 行级策略</b>强制保护：服务端校验，前端绕过无效。群主删消息仍用<b>轻量口令制</b>（本机校验，防误发不防恶意）。<br>房间列表对所有访客可见（否则客户无法进房聊天），但新建/修改/删除房间需管理员登录。</div>
         </div>
       </section>
     </div>
@@ -297,6 +320,8 @@
   var supabase = null, channel = null, seen = new Set(), pending = null;
   var name = localStorage.getItem('wb-nick') || '', room = null, roomId = null, color = '#6b46a8';
   var BUCKET = 'chat-files';
+  var authUser = null;
+  var REDIRECT_TO = window.location.origin + window.location.pathname;
 
   function decodeStr(b64, key) {
     var raw = atob(b64), out = '';
@@ -313,6 +338,111 @@
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
   function avatarColor(n) { var p = ['#6b46a8','#3d7fd6','#2e9e6b','#d98a1f','#cf5473','#5a9e9e'], h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return p[h % p.length]; }
+
+  // ---------- 管理员认证 ----------
+  function updateAuthUI() {
+    var box = $('authBox');
+    if (authUser) {
+      var mail = authUser.email || '管理员';
+      box.innerHTML = '<span class="mailbox"><span class="uico">' + esc(mail.slice(0, 1).toUpperCase()) + '</span>' + esc(mail) + '</span>' +
+                      '<button class="authbtn" id="authBtn">退出</button>';
+      $('acctMail').textContent = mail;
+      $('acctLoginBtn').style.display = 'none';
+      $('acctPwdBtn').style.display = '';
+      $('acctLogoutBtn').style.display = '';
+    } else {
+      box.innerHTML = '<button class="authbtn solid" id="authBtn">管理员登录</button>';
+      $('acctMail').textContent = '未登录';
+      $('acctLoginBtn').style.display = '';
+      $('acctPwdBtn').style.display = 'none';
+      $('acctLogoutBtn').style.display = 'none';
+    }
+    $('authBtn').onclick = authUser ? doLogout : function () { openLoginModal(false); };
+  }
+  function requireAuth() {
+    if (authUser) return true;
+    toast('请先以管理员身份登录');
+    openLoginModal(false);
+    return false;
+  }
+  function openLoginModal(recovery) {
+    var html = '<h3>' + (recovery ? '设置新密码' : '管理员登录') + '</h3>' +
+      (recovery ? '<div class="notice" style="margin-bottom:14px">身份已验证，请设置新密码。</div>' : '') +
+      '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="admin@example.com"></div>' +
+      '<div class="field"><label>密码</label><input id="au_pass" type="password" placeholder="' + (recovery ? '新密码（至少6位）' : '密码') + '"></div>' +
+      (recovery ? '<div class="field"><label>确认新密码</label><input id="au_pass2" type="password" placeholder="再输入一次"></div>' : '') +
+      '<div class="modal-foot">' +
+      '<button class="btn ghost" id="mCancel">取消</button>' +
+      (recovery ? '' : '<button class="btn ghost" id="mForgot">忘记密码？</button>') +
+      '<button class="btn" id="mSave">' + (recovery ? '保存新密码' : '登录') + '</button></div>';
+    openModal(html);
+    $('mCancel').onclick = closeModal;
+    if (recovery) {
+      $('mSave').onclick = function () {
+        var p = $('au_pass').value, p2 = $('au_pass2').value;
+        if (p.length < 6) { toast('密码至少 6 位'); return; }
+        if (p !== p2) { toast('两次输入的密码不一致'); return; }
+        supabase.auth.updateUser({ password: p }).then(function (res) {
+          if (res.error) { toast('设置失败：' + res.error.message); return; }
+          closeModal(); toast('密码已更新，请重新登录'); supabase.auth.signOut();
+        });
+      };
+    } else {
+      $('mForgot').onclick = function () { openForgotModal(); };
+      $('mSave').onclick = function () {
+        var e = $('au_email').value.trim(), p = $('au_pass').value;
+        if (!e || !p) { toast('邮箱和密码都要填'); return; }
+        supabase.auth.signInWithPassword({ email: e, password: p }).then(function (res) {
+          if (res.error) { toast('登录失败：' + res.error.message); return; }
+          closeModal(); toast('登录成功'); refreshCounts();
+        });
+      };
+    }
+  }
+  function openForgotModal() {
+    openModal('<h3>重置密码</h3>' +
+      '<div class="notice" style="margin-bottom:14px">输入管理员邮箱，Supabase 会发一封重置链接。点击链接后回来设置新密码。<br>需先在 Supabase 后台 Authentication → URL Configuration 把本站地址加入 Redirect URLs。</div>' +
+      '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="admin@example.com"></div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">返回</button><button class="btn" id="mSave">发送重置邮件</button></div>');
+    $('mCancel').onclick = function () { openLoginModal(false); };
+    $('mSave').onclick = function () {
+      var e = $('au_email').value.trim();
+      if (!e) { toast('请填邮箱'); return; }
+      supabase.auth.resetPasswordForEmail(e, { redirectTo: REDIRECT_TO }).then(function (res) {
+        if (res.error) { toast('发送失败：' + res.error.message); return; }
+        closeModal(); toast('重置邮件已发送，请查收');
+      });
+    };
+  }
+  function openPwdModal(isRecovery) {
+    openModal('<h3>' + (isRecovery ? '设置新密码' : '修改密码') + '</h3>' +
+      '<div class="field"><label>当前密码</label><input id="au_old" type="password" placeholder="当前密码"></div>' +
+      '<div class="field"><label>新密码（至少6位）</label><input id="au_new" type="password" placeholder="新密码"></div>' +
+      '<div class="field"><label>确认新密码</label><input id="au_new2" type="password" placeholder="再输入一次"></div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>');
+    $('mCancel').onclick = closeModal;
+    $('mSave').onclick = function () {
+      var old = $('au_old').value, np = $('au_new').value, np2 = $('au_new2').value;
+      if (np.length < 6) { toast('新密码至少 6 位'); return; }
+      if (np !== np2) { toast('两次输入的新密码不一致'); return; }
+      if (!old) { toast('请填当前密码'); return; }
+      var email = authUser.email;
+      supabase.auth.signInWithPassword({ email: email, password: old }).then(function (res) {
+        if (res.error) { toast('当前密码不正确'); return; }
+        return supabase.auth.updateUser({ password: np });
+      }).then(function (res) {
+        if (!res) return;
+        if (res.error) { toast('修改失败：' + res.error.message); return; }
+        closeModal(); toast('密码已修改');
+      });
+    };
+  }
+  function doLogout() {
+    supabase.auth.signOut().then(function (res) {
+      if (res.error) { toast('退出失败：' + res.error.message); return; }
+      toast('已退出登录'); refreshCounts();
+    });
+  }
 
   var SCRIPTS = [
     { p:'dy', kind:'痛点直击型 · 30秒', title:'为什么你的客户总在问 AI，却问不到你', goal:'L0 需求入口',
@@ -371,7 +501,19 @@
 
   function initClient() {
     if (typeof window.supabase === 'undefined') { toast('Supabase SDK 加载失败'); return false; }
-    supabase = window.supabase.createClient(cfg.url, cfg.key);
+    if (supabase) return true;
+    supabase = window.supabase.createClient(cfg.url, cfg.key, {
+      auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    });
+    supabase.auth.getSession().then(function (res) {
+      authUser = res.data && res.data.session ? res.data.session.user : null;
+      updateAuthUI();
+    });
+    supabase.auth.onAuthStateChange(function (event, session) {
+      authUser = session ? session.user : null;
+      updateAuthUI();
+      if (event === 'PASSWORD_RECOVERY') { openPwdModal(true); }
+    });
     return true;
   }
 
@@ -381,7 +523,7 @@
     document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-view') === v); });
     if (v === 'overview') refreshCounts();
     if (v === 'rooms') loadRooms();
-    if (['customers','products','suppliers'].indexOf(v) >= 0) loadTable(v);
+    if (['customers','products','suppliers'].indexOf(v) >= 0) { if (requireAuth()) loadTable(v); else { switchView('overview'); return; } }
     if (v === 'acquire') renderScripts();
     if (v === 'settings') { $('setNick').textContent = name || '未设置'; var c = 0; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wb-admin-') === 0) c++; }); $('setAdminRooms').textContent = c; }
     if (v !== 'chat' && channel) { supabase.removeChannel(channel); channel = null; }
@@ -419,6 +561,7 @@
   $('modalMask').onclick = function (e) { if (e.target === $('modalMask')) closeModal(); };
 
   $('newRoomBtn').onclick = function () {
+    if (!requireAuth()) return;
     openModal('<h3>新建主题房间</h3>' +
       '<div class="field"><label>房间名称 *</label><input id="f_name" placeholder="如：AI获客交流群"></div>' +
       '<div class="field"><label>主题</label><input id="f_topic" placeholder="如：产品咨询"></div>' +
@@ -524,7 +667,7 @@
       q.then(function (res) { if (res.error) { toast('保存失败：' + res.error.message); return; } closeModal(); toast('已保存'); loadTable(t); refreshCounts(); });
     };
   }
-  document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { openForm(el.getAttribute('data-add'), null); }; });
+  document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { if (requireAuth()) openForm(el.getAttribute('data-add'), null); }; });
 
   function enterRoom(r) {
     roomId = r.id; room = r.name;
@@ -644,6 +787,9 @@
   tick(); setInterval(tick, 1000);
 
   if (name) $('myAvatar').textContent = name.slice(0, 1).toUpperCase();
+  $('acctLoginBtn').onclick = function () { openLoginModal(false); };
+  $('acctPwdBtn').onclick = function () { openPwdModal(false); };
+  $('acctLogoutBtn').onclick = function () { doLogout(); };
   initClient();
   refreshCounts();
 })();
