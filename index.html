@@ -91,6 +91,12 @@
   .room .topic { font-size:11.5px; color:var(--purple); background:var(--soft); display:inline-block; padding:2px 8px; border-radius:8px; margin-bottom:10px; }
   .room .desc { font-size:12px; color:var(--muted); line-height:1.5; min-height:36px; }
   .room .meta { font-size:11px; color:var(--muted); margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  .room-acts { display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+  .room-acts button { font-size:11.5px; padding:5px 11px; border-radius:7px; cursor:pointer; }
+  .room-acts .ra-edit { border:1px solid var(--line); background:#fff; color:var(--purple); }
+  .room-acts .ra-edit:hover { border-color:var(--accent); background:var(--soft); }
+  .room-acts .ra-del { border:1px solid #f0c9c9; background:#fff; color:var(--red); }
+  .room-acts .ra-del:hover { background:#fbeaea; }
   .chat-wrap { display:flex; flex-direction:column; height:calc(100vh - 72px - 68px); }
   .chat-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
   .chat-head h3 { font-size:17px; }
@@ -549,7 +555,11 @@
         var d = document.createElement('div'); d.className = 'card room';
         d.innerHTML = '<h4>' + esc(r.name) + '</h4><span class="topic">' + esc(r.topic || '未分类') + '</span>' +
           '<div class="desc">' + esc(r.description || '暂无描述') + '</div>' +
-          '<div class="meta">由 ' + esc(r.created_by || '成员') + ' 创建 · ' + fmtDate(r.created_at) + '</div>';
+          '<div class="meta">由 ' + esc(r.created_by || '成员') + ' 创建 · ' + fmtDate(r.created_at) + '</div>' +
+          (authUser ? '<div class="room-acts"><button class="ra-edit">编辑</button><button class="ra-del">删除</button></div>' : '');
+        var ed = d.querySelector('.ra-edit'), dl = d.querySelector('.ra-del');
+        if (ed) ed.onclick = function (e) { e.stopPropagation(); openRoomForm(r); };
+        if (dl) dl.onclick = function (e) { e.stopPropagation(); delRoom(r); };
         d.onclick = function () { enterRoom(r); };
         g.appendChild(d);
       });
@@ -560,24 +570,39 @@
   function closeModal() { $('modalMask').classList.remove('show'); }
   $('modalMask').onclick = function (e) { if (e.target === $('modalMask')) closeModal(); };
 
-  $('newRoomBtn').onclick = function () {
-    if (!requireAuth()) return;
-    openModal('<h3>新建主题房间</h3>' +
-      '<div class="field"><label>房间名称 *</label><input id="f_name" placeholder="如：AI获客交流群"></div>' +
-      '<div class="field"><label>主题</label><input id="f_topic" placeholder="如：产品咨询"></div>' +
-      '<div class="field"><label>描述</label><textarea id="f_desc" placeholder="这个房间用来做什么"></textarea></div>' +
-      '<div class="field"><label>群主口令（设置后可用群主身份删消息，可留空）</label><input id="f_pass" type="password" placeholder="留空则无人可删消息"></div>' +
-      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">创建</button></div>');
+  function openRoomForm(r) {
+    var edit = !!r;
+    openModal('<h3>' + (edit ? '编辑主题房间' : '新建主题房间') + '</h3>' +
+      '<div class="field"><label>房间名称 *</label><input id="f_name" value="' + esc(edit ? r.name : '') + '" placeholder="如：AI获客交流群"></div>' +
+      '<div class="field"><label>主题</label><input id="f_topic" value="' + esc(edit ? (r.topic || '') : '') + '" placeholder="如：产品咨询"></div>' +
+      '<div class="field"><label>描述</label><textarea id="f_desc" placeholder="这个房间用来做什么">' + esc(edit ? (r.description || '') : '') + '</textarea></div>' +
+      '<div class="field"><label>群主口令' + (edit ? '（留空则不改动）' : '（可留空）') + '</label><input id="f_pass" type="password" placeholder="' + (edit ? '留空保留原口令' : '留空则无人可删消息') + '"></div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">' + (edit ? '保存' : '创建') + '</button></div>');
     $('mCancel').onclick = closeModal;
     $('mSave').onclick = function () {
       var n = $('f_name').value.trim(); if (!n) { toast('房间名称必填'); return; }
       var pass = $('f_pass').value.trim();
-      supabase.from('rooms').insert({ name: n, topic: $('f_topic').value.trim(), description: $('f_desc').value.trim(), admin_hash: pass ? hashPwd(pass) : '', created_by: name || '成员' }).then(function (res) {
-        if (res.error) { toast('创建失败：' + res.error.message); return; }
-        closeModal(); toast('房间已创建'); loadRooms(); refreshCounts();
+      var obj = { name: n, topic: $('f_topic').value.trim(), description: $('f_desc').value.trim() };
+      if (pass) obj.admin_hash = hashPwd(pass);
+      if (!edit) obj.created_by = name || '成员';
+      var q = edit ? supabase.from('rooms').update(obj).eq('id', r.id) : supabase.from('rooms').insert(obj);
+      q.then(function (res) {
+        if (res.error) { toast((edit ? '保存' : '创建') + '失败：' + res.error.message); return; }
+        closeModal(); toast(edit ? '房间已更新' : '房间已创建'); loadRooms(); refreshCounts();
       });
     };
-  };
+  }
+  function delRoom(r) {
+    if (!confirm('确认删除房间「' + r.name + '」？\n该房间的聊天记录将一并删除，不可恢复。')) return;
+    supabase.from('rooms').delete().eq('id', r.id).then(function (res) {
+      if (res.error) { toast('删除房间失败：' + res.error.message); return; }
+      toast('房间已删除'); loadRooms(); refreshCounts();
+      supabase.from('messages').delete().eq('room', r.id).then(function (mres) {
+        if (mres.error) toast('房间已删，但聊天记录清理失败：' + mres.error.message);
+      });
+    });
+  }
+  $('newRoomBtn').onclick = function () { if (requireAuth()) openRoomForm(null); };
 
   var SCHEMA = {
     customers: {
