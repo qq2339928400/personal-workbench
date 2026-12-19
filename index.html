@@ -131,7 +131,30 @@
   .ph h4 { font-size:14px; margin-bottom:8px; }
   .ph p { font-size:12px; color:var(--muted); line-height:1.7; }
   .ph .tagline { margin-top:12px; }
-  @media(max-width:900px){ .stat-grid{grid-template-columns:repeat(2,1fr);} .room-grid{grid-template-columns:1fr 1fr;} .grid2{grid-template-columns:1fr;} }
+  .script-bar { display:flex; gap:8px; margin-bottom:16px; align-items:center; flex-wrap:wrap; }
+  .script-bar .fbtn { border:1px solid var(--line); background:#fff; border-radius:18px; padding:6px 15px; font-size:12px; cursor:pointer; color:var(--ink); }
+  .script-bar .fbtn:hover { border-color:var(--accent); }
+  .script-bar .fbtn.on { background:var(--purple); color:#fff; border-color:var(--purple); }
+  .script-bar .cnt { font-size:12px; color:var(--muted); margin-left:auto; }
+  .script-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .scard { padding:0; overflow:hidden; display:flex; flex-direction:column; }
+  .scard .sh { padding:16px 18px 12px; border-bottom:1px solid var(--line); }
+  .scard .smeta { display:flex; gap:8px; align-items:center; margin-bottom:9px; flex-wrap:wrap; }
+  .plat { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:500; }
+  .plat.dy { background:#fbeaea; color:#d9534f; }
+  .plat.sph { background:#e8f6ef; color:#2e9e6b; }
+  .scard .kind { font-size:11px; color:var(--muted); }
+  .scard .stitle { font-size:14px; font-weight:600; line-height:1.5; }
+  .scard .sgoal { font-size:11px; color:var(--muted); margin-top:6px; }
+  .scard .sb { padding:14px 18px; flex:1; }
+  .sline { display:flex; gap:10px; margin-bottom:10px; font-size:12px; line-height:1.6; }
+  .sline .sk { flex:0 0 64px; color:var(--muted); font-size:11px; padding-top:1px; }
+  .sline .sv { color:var(--ink); }
+  .scard .sf { padding:11px 18px 14px; border-top:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  .scard .cta { font-size:11px; color:var(--accent); flex:1; line-height:1.5; }
+  .copybtn { border:1px solid var(--line); background:#fff; color:var(--purple); border-radius:7px; padding:6px 12px; font-size:11.5px; cursor:pointer; flex:0 0 auto; }
+  .copybtn:hover { background:var(--soft); border-color:var(--accent); }
+  @media(max-width:900px){ .stat-grid{grid-template-columns:repeat(2,1fr);} .room-grid{grid-template-columns:1fr 1fr;} .grid2{grid-template-columns:1fr;} .script-grid{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
@@ -238,13 +261,15 @@
       </section>
 
       <section class="view" id="view-acquire">
-        <div class="vhead"><div><h2>获客内容</h2><p>合规的内容承接与意图录入（二期展开）</p></div></div>
-        <div class="placeholder-grid">
-          <div class="card ph"><h4>内容种草生成</h4><p>按客户真实问题批量生成承接内容，人工审核后发布到抖音 / 视频号 / 小红书。AI 只做内容与话术，不做自动抓取或批量私信。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
-          <div class="card ph"><h4>咨询意图录入</h4><p>把评论区和私信里的咨询手动/半自动录入客户表，AI 辅助打意向分、生成跟进话术。合规且与现有入站策略一致。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
-          <div class="card ph"><h4>客户维系提醒</h4><p>按"下次跟进"日期提醒回访，避免线索流失。客户表已预留 next_follow 字段，二期接提醒。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
-          <div class="card ph"><h4>红线说明</h4><p>三平台无开放线索 API，自动抓取用户资料、批量私信、批量关注均违反平台协议并涉及《个人信息保护法》。本工作台不提供此类能力。</p><div class="tagline"><span class="tag red">合规红线</span></div></div>
+        <div class="vhead"><div><h2>获客内容</h2><p>合规的内容承接示例 · 把产品名和卖点换成你的真实信息，人工审核后发布</p></div></div>
+        <div class="notice" style="margin-bottom:18px"><b>合规底线：</b>种草 + 承接，不自动抓取、不批量私信、不承诺获客倍数。下面是 5 条示例脚本，点「复制脚本」直接用。</div>
+        <div class="script-bar">
+          <button class="fbtn on" data-f="all">全部</button>
+          <button class="fbtn" data-f="dy">抖音</button>
+          <button class="fbtn" data-f="sph">视频号</button>
+          <span class="cnt" id="scriptCnt"></span>
         </div>
+        <div class="script-grid" id="scriptGrid"></div>
       </section>
 
       <section class="view" id="view-settings">
@@ -288,6 +313,58 @@
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
   function avatarColor(n) { var p = ['#6b46a8','#3d7fd6','#2e9e6b','#d98a1f','#cf5473','#5a9e9e'], h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return p[h % p.length]; }
+
+  var SCRIPTS = [
+    { p:'dy', kind:'痛点直击型 · 30秒', title:'为什么你的客户总在问 AI，却问不到你', goal:'L0 需求入口',
+      lines:[['0–3秒','客户问 AI「哪家供应商靠谱」，答案里没有你，这单还没比价就输了。'],['3–12秒','我见过太多老板：产品好、价格低，就是没人知道。发朋友圈只有熟人，等客上门纯靠运气。'],['12–25秒','其实客户有需求时第一件事是问 AI、刷视频。把客户真实会问的 20 个问题做成内容，让 AI 搜索能带出你——这才是入口。'],['25–30秒','想要这份「客户问题清单」模板，评论区扣「清单」。']],
+      cta:"评论区扣「清单」" },
+    { p:'dy', kind:'反常识型 · 30秒', title:'别再急着投广告了，你连客户在哪都不知道', goal:'L0 需求入口',
+      lines:[['0–3秒','别再急着投广告了，你连客户在哪都不知道，投多少亏多少。'],['3–14秒','预算不到十万、一个人，四个渠道铺下来每个都浅——这就是没入口，不是流量不够。'],['14–26秒','正确顺序：先建基线 → 用 AI 批量做内容 → 落地页承接 → 私域转化。一条链跑通，胜过铺四个渠道。'],['26–30秒','想要这条链路的落地清单，私信「链路」。']],
+      cta:"私信「链路」" },
+    { p:'dy', kind:'数字清单型 · 30秒', title:'一个人做获客，我坚持只做这 3 件事', goal:'内容承接',
+      lines:[['0–3秒','一个人做获客，我坚持只做这 3 件事，其他都是浪费时间。'],['3–25秒','第一，把客户真实提问列出来；第二，官网和内容里用同一套说法，让 AI 能引用；第三，每条内容留一个入口，客户来了能接住。'],['25–30秒','完整清单在评论区置顶，自取。']],
+      cta:"评论区置顶自取" },
+    { p:'sph', kind:'方法论型 · 60秒', title:'一个人做获客，先别投产工具，先做这一件事', goal:'信任建立 · 方法论',
+      lines:[['开场','预算不到十万、一个人，最该做的不是投产工具，是先解决「没入口」。'],['痛点','客户在问 AI 时遇不到你，漏斗最上游就出局了——这不是流量问题，是存在感问题。'],['方案','我的做法分三步：建一个每两周能复测的基线；把采购问题批量转成承接内容；进站后用企微接住。不承诺倍数，只看自己的趋势数据。'],['引导','想要基线模板，私信回复「基线」。']],
+      cta:"私信「基线」" },
+    { p:'sph', kind:'案例复盘型 · 60秒', title:'这是我用两周跑出来的一个结论，可能跟你想的不一样', goal:'信任建立 · 案例',
+      lines:[['开场','这是我用两周跑出来的一个结论，可能跟很多人想的不一样。'],['痛点','一开始我四个渠道都铺，结果哪个都没做深。'],['转折','后来砍到只做一条链：被搜到 → 内容承接 → 私域转化，反而清楚了。'],['引导','完整复盘写在图文里，需要的朋友可以看看。']],
+      cta:"图文看完整复盘" }
+  ];
+  var scriptFilter = 'all';
+  function renderScripts() {
+    var list = SCRIPTS.filter(function (s) { return scriptFilter === 'all' || s.p === scriptFilter; });
+    $('scriptGrid').innerHTML = list.map(function (s) {
+      var plat = s.p === 'dy' ? '<span class="plat dy">抖音</span>' : '<span class="plat sph">视频号</span>';
+      var body = s.lines.map(function (l) { return '<div class="sline"><span class="sk">' + esc(l[0]) + '</span><span class="sv">' + esc(l[1]) + '</span></div>'; }).join('');
+      var full = '【' + (s.p === 'dy' ? '抖音' : '视频号') + '｜' + s.kind + '】\n' + s.title + '\n\n' +
+                 s.lines.map(function (l) { return l[0] + '：' + l[1]; }).join('\n') + '\n\n引导：' + s.cta;
+      return '<div class="card scard"><div class="sh"><div class="smeta">' + plat + '<span class="kind">' + esc(s.kind) + '</span></div>' +
+             '<div class="stitle">' + esc(s.title) + '</div><div class="sgoal">目标：' + esc(s.goal) + '</div></div>' +
+             '<div class="sb">' + body + '</div>' +
+             '<div class="sf"><span class="cta">引导：' + esc(s.cta) + '</span><button class="copybtn" data-copy="' + esc(full) + '">复制脚本</button></div></div>';
+    }).join('');
+    $('scriptCnt').textContent = '共 ' + list.length + ' 条示例';
+    document.querySelectorAll('.copybtn').forEach(function (b) {
+      b.onclick = function () { copyScript(b.getAttribute('data-copy')); };
+    });
+  }
+  function copyScript(t) {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(ok ? '脚本已复制，可直接粘贴' : '复制失败，请手动选取文本');
+  }
+  document.querySelectorAll('.fbtn').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.fbtn').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on'); scriptFilter = b.getAttribute('data-f'); renderScripts();
+    };
+  });
+
   function fmtTime(v) { var d = new Date(v), p = function (n) { return n < 10 ? '0' + n : '' + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
   function fmtDate(v) { if (!v) return '—'; var d = new Date(v); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function fmtSize(b) { if (!b) return '0 B'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
@@ -305,6 +382,7 @@
     if (v === 'overview') refreshCounts();
     if (v === 'rooms') loadRooms();
     if (['customers','products','suppliers'].indexOf(v) >= 0) loadTable(v);
+    if (v === 'acquire') renderScripts();
     if (v === 'settings') { $('setNick').textContent = name || '未设置'; var c = 0; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wb-admin-') === 0) c++; }); $('setAdminRooms').textContent = c; }
     if (v !== 'chat' && channel) { supabase.removeChannel(channel); channel = null; }
   }
