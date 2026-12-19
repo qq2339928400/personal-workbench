@@ -425,6 +425,13 @@
           <div class="lock-note">管理员账户由 Supabase Auth 管理：登录后才能新增/编辑客户、产品、供应商和房间。聊天室对访客保持开放。<br>忘记密码可用登录框里的「忘记密码？」通过邮箱重置（需先在 Supabase 后台配置重定向地址）。</div>
         </div>
         <div class="card panel">
+          <div class="panel-title"><span class="bar"></span>默认系统管理员</div>
+          <p style="font-size:13px;line-height:1.9">超级管理员账号：<b id="setDefaultAdmin">2339928400@qq.com</b><br>
+          权限：可见全部模块（房间 / 客户 / 产品 / 供应商 / 订单 / 售后 / 获客），并可查看全部客户（含其他员工的私有客户）。<br>
+          初始密码由部署脚本 <b>chatroom/default-admin.sql</b> 随机生成，执行时会打印在 SQL Editor 输出里；首次登录后请点「修改密码」改成自己的密码。</p>
+          <div class="lock-note">新增普通员工：在「员工管理」里登记邮箱（需与 Supabase Auth 账号一致），再分配模块权限。员工默认只能看到自己创建的客户，勾选「公共客户」后全员可见。</div>
+        </div>
+        <div class="card panel">
           <div class="panel-title"><span class="bar"></span>当前身份</div>
           <p style="font-size:13px;line-height:1.8">昵称：<b id="setNick">未设置</b><br>已解锁群主权限的房间：<b id="setAdminRooms">0</b> 个</p>
         </div>
@@ -510,14 +517,25 @@
       $('setSiteName').value = res.data && res.data.value ? res.data.value : siteName;
     });
   }
+  function applyEmployee(e) {
+    if (e && e.can_login) { isAdminUser = !!e.is_admin; userModules = e.modules || []; }
+    else { isAdminUser = false; userModules = []; }
+    applyNavPermission();
+  }
   function loadEmployeeProfile() {
     if (!supabase || !authUser) { isAdminUser = false; userModules = []; applyNavPermission(); return; }
     currentEmail = (authUser.email || '').toLowerCase();
     supabase.from('employees').select('*').eq('email', currentEmail).maybeSingle().then(function (res) {
-      var e = res.data;
-      if (e && e.can_login) { isAdminUser = !!e.is_admin; userModules = e.modules || []; }
-      else { isAdminUser = false; userModules = []; }
-      applyNavPermission();
+      if (res.data) { applyEmployee(res.data); return; }
+      // employees 里查不到这个邮箱 → 尝试自助开通
+      // 规则：默认管理员邮箱直接授予超级管理员；employees 为空时首个登录者成为管理员
+      supabase.rpc('wb_bootstrap_admin').then(function (r) {
+        if (r.error || !r.data || !r.data.ok) { applyEmployee(null); return; }
+        supabase.from('employees').select('*').eq('email', currentEmail).maybeSingle().then(function (r2) {
+          applyEmployee(r2.data);
+          if (r2.data && r2.data.is_admin) toast('已开通管理员权限');
+        });
+      });
     });
   }
 
@@ -556,6 +574,7 @@
       '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="admin@example.com"></div>' +
       '<div class="field"><label>密码</label><input id="au_pass" type="password" placeholder="' + (recovery ? '新密码（至少6位）' : '密码') + '"></div>' +
       (recovery ? '<div class="field"><label>确认新密码</label><input id="au_pass2" type="password" placeholder="再输入一次"></div>' : '') +
+      (recovery ? '' : '<div class="lock-note" style="margin:0 0 14px">默认系统管理员：<b>2339928400@qq.com</b><br>初始密码由部署脚本生成，请查看 Supabase SQL Editor 执行结果。</div>') +
       '<div class="modal-foot">' +
       '<button class="btn ghost" id="mCancel">取消</button>' +
       (recovery ? '' : '<button class="btn ghost" id="mForgot">忘记密码？</button>') +
