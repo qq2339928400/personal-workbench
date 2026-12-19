@@ -3,279 +3,550 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>群聊室 · Supabase 版</title>
+<title>AI 获客工作台</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  :root {
-    --purple:#6b46a8; --purple-deep:#4a2f80; --purple-soft:#efe8fa;
-    --bg:#f4f2fa; --card:#fff; --ink:#2b2b3a; --muted:#8b8b9a; --line:#ece9f3;
-  }
+  :root { --purple:#6b46a8; --deep:#4a2f80; --soft:#efe8fa; --accent:#7c4dab; --green:#2e9e6b; --blue:#3d7fd6; --amber:#d98a1f; --red:#d9534f; --ink:#2b2b3a; --muted:#8b8b9a; --line:#ece9f3; --bg:#f4f2fa; --card:#fff; }
   html,body { height:100%; }
   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
-
-  .gate { position:fixed; inset:0; display:grid; place-items:center; background:linear-gradient(160deg,#6b46a8,#4a2f80); z-index:50; }
-  .gate-card { width:380px; max-width:90vw; background:#fff; border-radius:18px; padding:34px; box-shadow:0 20px 60px rgba(0,0,0,.2); text-align:center; }
-  .gate-card .logo { width:52px; height:52px; margin:0 auto 16px; border-radius:14px; background:var(--purple-soft); color:var(--purple); display:grid; place-items:center; }
-  .gate-card h1 { font-size:20px; margin-bottom:6px; }
-  .gate-card p { color:var(--muted); font-size:12.5px; margin-bottom:22px; }
-  .gate-card input { width:100%; height:42px; border:1px solid var(--line); border-radius:10px; padding:0 14px; font-size:14px; margin-bottom:12px; outline:none; }
-  .gate-card input:focus { border-color:var(--purple); }
-  .gate-card button { width:100%; height:44px; border:none; border-radius:10px; background:linear-gradient(135deg,#7c4dab,#5a3a92); color:#fff; font-size:15px; cursor:pointer; }
-  .gate-card button:hover { filter:brightness(1.08); }
-  .tip { font-size:11.5px; color:var(--muted); margin-top:16px; line-height:1.6; }
-
-  .chat { display:flex; flex-direction:column; height:100vh; max-width:900px; margin:0 auto; background:var(--card); box-shadow:0 0 40px rgba(80,60,120,.06); }
-  .head { height:64px; padding:0 22px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; flex-shrink:0; }
-  .head .room-ico { width:36px; height:36px; border-radius:10px; background:var(--purple-soft); color:var(--purple); display:grid; place-items:center; }
-  .head h2 { font-size:16px; }
-  .head .sub { font-size:11.5px; color:var(--muted); }
-  .head .status { margin-left:auto; font-size:12px; color:#2e9e6b; display:flex; align-items:center; gap:6px; }
-  .head .status i { width:8px; height:8px; border-radius:50%; background:#2e9e6b; display:block; }
-  .head .status.off { color:#d1523b; } .head .status.off i { background:#d1523b; }
-  .head .me { font-size:12px; background:var(--purple-soft); color:var(--purple); padding:5px 11px; border-radius:14px; cursor:pointer; }
-
-  .msgs { flex:1; overflow-y:auto; padding:22px; background:#faf9fd; }
-  .msg { display:flex; gap:10px; margin-bottom:18px; align-items:flex-start; }
-  .msg .avatar { width:34px; height:34px; flex:0 0 34px; border-radius:10px; display:grid; place-items:center; color:#fff; font-size:13px; font-weight:600; }
-  .msg .body { max-width:76%; }
-  .msg .name { font-size:11.5px; color:var(--muted); margin-bottom:5px; }
-  .msg .bubble { background:#fff; border:1px solid var(--line); border-radius:4px 12px 12px 12px; padding:10px 13px; font-size:13.5px; line-height:1.6; word-break:break-word; }
+  .app { display:flex; min-height:100vh; }
+  .sidebar { width:214px; flex:0 0 214px; background:linear-gradient(170deg,#6b46a8,#5a3a92 55%,#4a2f80); color:#fff; padding:26px 0 20px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:11px; padding:0 22px 26px; }
+  .brand .logo { width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,.16); display:grid; place-items:center; }
+  .brand .logo svg { width:21px; height:21px; }
+  .brand h1 { font-size:16px; font-weight:600; letter-spacing:.5px; }
+  .nav { flex:1; overflow-y:auto; padding:0 12px; }
+  .nav-label { font-size:11px; opacity:.5; padding:12px 12px 6px; letter-spacing:1px; }
+  .nav-item { display:flex; align-items:center; gap:12px; padding:11px 13px; margin:3px 0; border-radius:9px; cursor:pointer; color:rgba(255,255,255,.82); font-size:13.5px; transition:.18s; }
+  .nav-item svg { width:17px; height:17px; flex:0 0 17px; }
+  .nav-item:hover { background:rgba(255,255,255,.1); color:#fff; }
+  .nav-item.active { background:rgba(255,255,255,.18); color:#fff; font-weight:500; }
+  .nav-item .badge { margin-left:auto; background:rgba(255,255,255,.2); border-radius:9px; padding:1px 7px; font-size:10.5px; }
+  .sidebar-foot { margin:12px; padding:13px; border-radius:10px; background:rgba(255,255,255,.1); font-size:11.5px; line-height:1.6; }
+  .sidebar-foot b { display:block; margin-bottom:3px; font-size:12.5px; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { height:72px; background:var(--card); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:18px; padding:0 30px; position:sticky; top:0; z-index:20; }
+  .search { position:relative; flex:1; max-width:420px; }
+  .search svg { position:absolute; left:13px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:var(--muted); }
+  .search input { width:100%; height:38px; border:1px solid var(--line); border-radius:20px; padding:0 16px 0 39px; background:#faf9fd; font-size:13px; outline:none; }
+  .search input:focus { border-color:var(--accent); background:#fff; }
+  .top-actions { margin-left:auto; display:flex; align-items:center; gap:18px; }
+  .clock { text-align:right; line-height:1.35; }
+  .clock .date { font-size:12.5px; font-weight:500; }
+  .clock .time { font-size:11.5px; color:var(--muted); }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--soft); color:var(--purple); display:grid; place-items:center; font-size:13px; font-weight:600; }
+  .content { padding:28px 30px 40px; max-width:1240px; width:100%; }
+  .view { display:none; }
+  .view.active { display:block; }
+  .vhead { margin-bottom:22px; display:flex; align-items:flex-end; justify-content:space-between; }
+  .vhead h2 { font-size:22px; font-weight:600; }
+  .vhead p { color:var(--muted); font-size:13px; margin-top:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 12px rgba(80,60,120,.04); }
+  .panel { padding:20px 22px; margin-bottom:20px; }
+  .panel-title { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  .panel-title .bar { width:3px; height:15px; background:var(--accent); border-radius:2px; }
+  .btn { border:none; border-radius:8px; padding:8px 15px; font-size:12.5px; cursor:pointer; background:var(--purple); color:#fff; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn.ghost { background:#fff; border:1px solid var(--line); color:var(--ink); }
+  .btn.sm { padding:5px 10px; font-size:11.5px; }
+  .btn.danger { background:var(--red); }
+  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px; }
+  .stat { padding:18px; display:flex; align-items:center; gap:14px; }
+  .stat .ico { width:44px; height:44px; border-radius:11px; display:grid; place-items:center; flex:0 0 44px; }
+  .stat .ico svg { width:21px; height:21px; }
+  .stat .n { font-size:24px; font-weight:600; }
+  .stat .l { color:var(--muted); font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .quick { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .quick .q { padding:16px; border:1px solid var(--line); border-radius:10px; cursor:pointer; transition:.15s; }
+  .quick .q:hover { border-color:var(--accent); background:#faf8fe; }
+  .quick .q b { font-size:13.5px; display:block; margin-bottom:4px; }
+  .quick .q span { font-size:11.5px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; font-size:11.5px; }
+  tr:hover td { background:#faf9fd; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:var(--soft); color:var(--purple); }
+  .tag.green { background:#e8f6ef; color:var(--green); }
+  .tag.red { background:#fbeaea; color:var(--red); }
+  .rowacts { display:flex; gap:6px; }
+  .empty { text-align:center; color:var(--muted); padding:30px; font-size:13px; }
+  .modal-mask { display:none; position:fixed; inset:0; background:rgba(30,20,50,.45); z-index:200; align-items:center; justify-content:center; padding:20px; }
+  .modal-mask.show { display:flex; }
+  .modal { background:#fff; border-radius:14px; width:min(520px,96vw); max-height:90vh; overflow-y:auto; padding:24px; }
+  .modal h3 { font-size:16px; margin-bottom:18px; }
+  .field { margin-bottom:13px; }
+  .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; }
+  .field input,.field select,.field textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:13px; outline:none; font-family:inherit; }
+  .field input:focus,.field select:focus,.field textarea:focus { border-color:var(--accent); }
+  .field textarea { min-height:70px; resize:vertical; }
+  .modal-foot { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+  .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--ink); color:#fff; padding:10px 20px; border-radius:20px; font-size:13px; opacity:0; transition:.2s; z-index:300; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .room-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .room { padding:18px; cursor:pointer; transition:.15s; }
+  .room:hover { border-color:var(--accent); box-shadow:0 6px 18px rgba(80,60,120,.1); }
+  .room h4 { font-size:15px; margin-bottom:6px; }
+  .room .topic { font-size:11.5px; color:var(--purple); background:var(--soft); display:inline-block; padding:2px 8px; border-radius:8px; margin-bottom:10px; }
+  .room .desc { font-size:12px; color:var(--muted); line-height:1.5; min-height:36px; }
+  .room .meta { font-size:11px; color:var(--muted); margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  .chat-wrap { display:flex; flex-direction:column; height:calc(100vh - 72px - 68px); }
+  .chat-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .chat-head h3 { font-size:17px; }
+  .chat-head .sp { flex:1; }
+  .msgs { flex:1; overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .msg { display:flex; gap:10px; margin-bottom:16px; }
   .msg.mine { flex-direction:row-reverse; }
-  .msg.mine .body { display:flex; flex-direction:column; align-items:flex-end; }
-  .msg.mine .bubble { background:var(--purple-soft); border-color:transparent; border-radius:12px 4px 12px 12px; }
-  .msg .bubble img { max-width:100%; max-height:260px; border-radius:8px; display:block; cursor:pointer; }
-  .msg .file { display:flex; align-items:center; gap:10px; padding:6px 4px; min-width:200px; }
-  .msg .file .fi { width:36px; height:36px; border-radius:8px; background:var(--purple-soft); color:var(--purple); display:grid; place-items:center; flex:0 0 36px; }
-  .msg .file .fn { flex:1; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .msg .file .fs { font-size:10.5px; color:var(--muted); }
-  .msg .file a { color:var(--purple); font-size:12px; text-decoration:none; border:1px solid var(--purple); padding:4px 9px; border-radius:12px; }
-  .msg .time { font-size:10px; color:#b5b1c2; margin-top:4px; }
-  .sys { text-align:center; font-size:11.5px; color:var(--muted); margin:10px 0 20px; }
-
-  .composer { border-top:1px solid var(--line); padding:12px 18px; flex-shrink:0; background:#fff; }
+  .msg .avatar { width:34px; height:34px; flex:0 0 34px; border-radius:10px; display:grid; place-items:center; color:#fff; font-size:13px; }
+  .msg .body { max-width:66%; }
+  .msg .name { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .msg.mine .name { text-align:right; }
+  .msg .bubble { background:#f1eef8; padding:9px 13px; border-radius:10px; font-size:13px; line-height:1.5; word-break:break-word; }
+  .msg.mine .bubble { background:var(--purple); color:#fff; }
+  .msg .bubble img { max-width:100%; border-radius:8px; cursor:zoom-in; display:block; }
+  .msg .time { font-size:10px; color:var(--muted); margin-top:4px; }
+  .msg.mine .time { text-align:right; }
+  .msg .del { font-size:10px; color:var(--red); cursor:pointer; margin-left:8px; }
+  .msg .file { display:flex; align-items:center; gap:10px; min-width:180px; }
+  .msg .file a { color:var(--purple); font-size:12px; }
+  .composer { margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; }
   .composer .row { display:flex; gap:10px; align-items:flex-end; }
-  .composer textarea { flex:1; min-height:44px; max-height:120px; resize:none; border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:13.5px; outline:none; font-family:inherit; line-height:1.5; }
-  .composer textarea:focus { border-color:var(--purple); }
-  .icon-btn { width:42px; height:42px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--purple); display:grid; place-items:center; cursor:pointer; flex:0 0 42px; }
-  .icon-btn:hover { background:var(--purple-soft); }
-  .send { height:42px; padding:0 20px; border:none; border-radius:10px; background:linear-gradient(135deg,#7c4dab,#5a3a92); color:#fff; font-size:14px; cursor:pointer; }
-  .send:hover { filter:brightness(1.08); }
-  .composer .hint { font-size:10.5px; color:var(--muted); margin-top:7px; }
+  .composer textarea { flex:1; border:1px solid var(--line); border-radius:9px; padding:9px 12px; font-size:13px; resize:none; height:42px; outline:none; font-family:inherit; }
+  .composer textarea:focus { border-color:var(--accent); }
+  .icon-btn { width:42px; height:42px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--purple); display:grid; place-items:center; cursor:pointer; flex:0 0 42px; }
+  .hint { font-size:11px; color:var(--muted); margin-top:8px; }
   .preview { display:none; align-items:center; gap:10px; padding:8px 10px; margin-bottom:8px; background:#faf9fd; border-radius:8px; font-size:12px; }
   .preview.show { display:flex; }
   .preview img { width:40px; height:40px; object-fit:cover; border-radius:6px; }
-  .preview .pn { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .preview .px { cursor:pointer; color:var(--muted); font-size:16px; padding:0 4px; }
+  .preview .px { margin-left:auto; cursor:pointer; color:var(--muted); font-size:16px; }
   input[type=file] { display:none; }
-
-
-  .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--ink); color:#fff; padding:9px 18px; border-radius:18px; font-size:12.5px; opacity:0; transition:.2s; z-index:100; }
-  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
-  .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:200; cursor:zoom-out; }
+  .lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:250; align-items:center; justify-content:center; cursor:zoom-out; }
   .lightbox.show { display:flex; }
-  .lightbox img { max-width:92vw; max-height:92vh; }
-  .hide { display:none !important; }
+  .lightbox img { max-width:90%; max-height:90%; }
+  .notice { padding:14px 16px; border-radius:10px; background:#fdf3e2; color:#8a5d12; font-size:12.5px; line-height:1.7; }
+  .notice b { color:#6b4408; }
+  .placeholder-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .ph { padding:20px; }
+  .ph h4 { font-size:14px; margin-bottom:8px; }
+  .ph p { font-size:12px; color:var(--muted); line-height:1.7; }
+  .ph .tagline { margin-top:12px; }
+  @media(max-width:900px){ .stat-grid{grid-template-columns:repeat(2,1fr);} .room-grid{grid-template-columns:1fr 1fr;} .grid2{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <div class="gate-card">
-    <div class="logo">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <h1>AI 获客工作台</h1>
     </div>
-    <h1>群聊室</h1>
-    <p>输入昵称与房间号，进入后即可收发文字、图片和文件</p>
-    <input id="inName" type="text" placeholder="你的昵称" maxlength="20">
-    <input id="inRoom" type="text" placeholder="房间号（默认 lobby）" maxlength="40" value="lobby">
-    <button id="joinBtn">进入房间</button>
-    <div class="tip">基于 Supabase · 可部署到 GitHub Pages<br>同一房间的人互相可见 · 文件最大 10MB</div>
-  </div>
+    <nav class="nav">
+      <div class="nav-label">工作区</div>
+      <div class="nav-item active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>工作台概览</div>
+      <div class="nav-item" data-view="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>主题房间<span class="badge" id="navRooms">0</span></div>
+      <div class="nav-label">业务管理</div>
+      <div class="nav-item" data-view="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>客户管理<span class="badge" id="navCustomers">0</span></div>
+      <div class="nav-item" data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>产品管理<span class="badge" id="navProducts">0</span></div>
+      <div class="nav-item" data-view="suppliers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>供应商管理<span class="badge" id="navSuppliers">0</span></div>
+      <div class="nav-label">增长</div>
+      <div class="nav-item" data-view="acquire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>获客内容</div>
+      <div class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.61.66 1.05 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>权限设置</div>
+    </nav>
+    <div class="sidebar-foot"><b>一期 · 轻量版</b>主题房间 / 客户台账 / 群主删消息<br>口令制为前端校验，防误操作不防恶意</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input id="search" placeholder="搜索当前列表…"></div>
+      <div class="top-actions">
+        <div class="clock"><div class="date" id="date"></div><div class="time" id="time"></div></div>
+        <div class="avatar" id="myAvatar">我</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <section class="view active" id="view-overview">
+        <div class="vhead"><div><h2>工作台概览</h2><p>一个入口，管理你的获客房间、客户、产品与供应商</p></div></div>
+        <div class="stat-grid">
+          <div class="card stat"><div class="ico" style="background:#efe8fa;color:#6b46a8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div><div class="n" id="stRooms">0</div><div class="l">主题房间</div></div></div>
+          <div class="card stat"><div class="ico" style="background:#e8f6ef;color:#2e9e6b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><div class="n" id="stCustomers">0</div><div class="l">客户线索</div></div></div>
+          <div class="card stat"><div class="ico" style="background:#e7f0fb;color:#3d7fd6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div><div class="n" id="stProducts">0</div><div class="l">在管产品</div></div></div>
+          <div class="card stat"><div class="ico" style="background:#fdf3e2;color:#d98a1f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div><div class="n" id="stSuppliers">0</div><div class="l">供应商</div></div></div>
+        </div>
+        <div class="grid2">
+          <div class="card panel">
+            <div class="panel-title"><span class="bar"></span>快捷入口</div>
+            <div class="quick">
+              <div class="q" data-goto="rooms"><b>进入主题房间</b><span>和客户实时沟通、删不当消息</span></div>
+              <div class="q" data-goto="customers"><b>录入客户线索</b><span>来源 / 阶段 / 意向分管理</span></div>
+              <div class="q" data-goto="products"><b>管理产品</b><span>价格 / 分类 / 状态台账</span></div>
+              <div class="q" data-goto="suppliers"><b>管理供应商</b><span>联系人 / 类别 / 合作状态</span></div>
+            </div>
+          </div>
+          <div class="card panel">
+            <div class="panel-title"><span class="bar"></span>使用说明</div>
+            <div class="notice">这是一个 <b>一期轻量版</b> 工作台，数据存在 Supabase，任意设备打开同一链接即可共享。<br>① 进"<b>主题房间</b>"创建房间并设群主口令，群里可删不当消息；<br>② "<b>客户/产品/供应商</b>"是可增删改的台账；<br>③ 口令制为<b>前端校验</b>，适合防误操作，不能防恶意绕过——需要真权限请上 Supabase Auth。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-rooms">
+        <div class="vhead"><div><h2>主题房间</h2><p>按主题建群，群主可删除不合适消息</p></div><button class="btn" id="newRoomBtn">+ 新建房间</button></div>
+        <div class="room-grid" id="roomGrid"></div>
+      </section>
+
+      <section class="view" id="view-chat">
+        <div class="chat-head">
+          <button class="btn ghost sm" id="backRooms">← 房间列表</button>
+          <h3 id="chatRoomName">房间</h3>
+          <span class="tag green" id="chatStatus" style="font-size:11px">连接中</span>
+          <div class="sp"></div>
+          <span class="tag" id="roleTag">普通成员</span>
+          <button class="btn ghost sm" id="adminBtn">群主登录</button>
+          <button class="btn ghost sm" id="nickBtn">改昵称</button>
+        </div>
+        <div class="chat-wrap">
+          <div class="msgs" id="msgs"><div class="sys" id="sysMsg" style="text-align:center;color:var(--muted);font-size:12px;padding:20px">欢迎进入房间</div></div>
+          <div class="composer">
+            <div class="preview" id="preview"><img id="prevImg" class="hide" alt="preview"><span class="pn" id="prevName"></span><span class="px" id="prevCancel">×</span></div>
+            <div class="row">
+              <button class="icon-btn" id="imgBtn" title="图片"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+              <button class="icon-btn" id="fileBtn" title="文件"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+              <textarea id="input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+              <button class="btn" id="sendBtn">发送</button>
+            </div>
+            <div class="hint">支持文字 / 图片 / 文件（≤10MB）</div>
+            <input type="file" id="imgInput" accept="image/*"><input type="file" id="fileInput">
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-customers">
+        <div class="vhead"><div><h2>客户管理</h2><p>线索来源、阶段与意向分，持续维系</p></div><button class="btn" data-add="customers">+ 新增客户</button></div>
+        <div class="card panel"><table><thead><tr><th>客户</th><th>公司</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div></div>
+      </section>
+
+      <section class="view" id="view-products">
+        <div class="vhead"><div><h2>产品管理</h2><p>价格、分类与销售状态台账</p></div><button class="btn" data-add="products">+ 新增产品</button></div>
+        <div class="card panel"><table><thead><tr><th>产品名</th><th>编码</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-products"></tbody></table><div class="empty" id="em-products">暂无产品，点右上角新增</div></div>
+      </section>
+
+      <section class="view" id="view-suppliers">
+        <div class="vhead"><div><h2>供应商管理</h2><p>联系人、类别与合作状态</p></div><button class="btn" data-add="suppliers">+ 新增供应商</button></div>
+        <div class="card panel"><table><thead><tr><th>供应商</th><th>联系人</th><th>电话</th><th>类别</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-suppliers"></tbody></table><div class="empty" id="em-suppliers">暂无供应商，点右上角新增</div></div>
+      </section>
+
+      <section class="view" id="view-acquire">
+        <div class="vhead"><div><h2>获客内容</h2><p>合规的内容承接与意图录入（二期展开）</p></div></div>
+        <div class="placeholder-grid">
+          <div class="card ph"><h4>内容种草生成</h4><p>按客户真实问题批量生成承接内容，人工审核后发布到抖音 / 视频号 / 小红书。AI 只做内容与话术，不做自动抓取或批量私信。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
+          <div class="card ph"><h4>咨询意图录入</h4><p>把评论区和私信里的咨询手动/半自动录入客户表，AI 辅助打意向分、生成跟进话术。合规且与现有入站策略一致。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
+          <div class="card ph"><h4>客户维系提醒</h4><p>按"下次跟进"日期提醒回访，避免线索流失。客户表已预留 next_follow 字段，二期接提醒。</p><div class="tagline"><span class="tag">二期功能</span></div></div>
+          <div class="card ph"><h4>红线说明</h4><p>三平台无开放线索 API，自动抓取用户资料、批量私信、批量关注均违反平台协议并涉及《个人信息保护法》。本工作台不提供此类能力。</p><div class="tagline"><span class="tag red">合规红线</span></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="vhead"><div><h2>权限设置</h2><p>轻量口令制说明与当前身份</p></div></div>
+        <div class="card panel">
+          <div class="panel-title"><span class="bar"></span>当前身份</div>
+          <p style="font-size:13px;line-height:1.8">昵称：<b id="setNick">未设置</b><br>已解锁群主权限的房间：<b id="setAdminRooms">0</b> 个</p>
+        </div>
+        <div class="card panel">
+          <div class="panel-title"><span class="bar"></span>权限机制说明</div>
+          <div class="notice">本期采用<b>轻量口令制</b>：创建房间时设置群主口令，成员进房后点"群主登录"输入口令，验证通过即可在本机删除该房间消息（权限记在浏览器本地）。<br><b>局限</b>：口令校验在前端，懂技术的人可绕过；适合防误发、防乱发，不适合对抗恶意。<br>如需真正强制权限，需升级为 <b>Supabase Auth 登录 + RLS 行级策略</b>（后续可做）。</div>
+        </div>
+      </section>
+    </div>
+  </main>
 </div>
 
-<div class="chat hide" id="chat">
-  <div class="head">
-    <div class="room-ico">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </div>
-    <div><h2 id="roomTitle">lobby</h2><div class="sub">群聊房间</div></div>
-    <div class="status" id="status"><i></i><span id="statusText">连接中</span></div>
-    <div class="me" id="meTag">我</div>
-  </div>
-
-  <div class="msgs" id="msgs">
-    <div class="sys" id="sysMsg">欢迎进入房间，开始聊天吧</div>
-  </div>
-
-  <div class="composer">
-    <div class="preview" id="preview">
-      <img id="prevImg" class="hide" alt="preview">
-      <span class="pn" id="prevName"></span>
-      <span class="px" id="prevCancel">×</span>
-    </div>
-    <div class="row">
-      <button class="icon-btn" id="imgBtn" title="发送图片">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      </button>
-      <button class="icon-btn" id="fileBtn" title="发送文件">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-      </button>
-      <textarea id="input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
-      <button class="send" id="sendBtn">发送</button>
-    </div>
-    <div class="hint">支持文字 / 图片 / 文件（≤10MB）</div>
-    <input type="file" id="imgInput" accept="image/*">
-    <input type="file" id="fileInput">
-  </div>
-</div>
-
+<div class="modal-mask" id="modalMask"><div class="modal" id="modal"></div></div>
 <div class="lightbox" id="lightbox"><img id="lightImg" alt="image"></div>
 <div class="toast" id="toast"></div>
 
 <script>
 (function () {
-  var name = '', room = 'lobby', color = '#6b46a8', supabase = null, channel = null, seen = new Set(), pending = null;
-  var BUCKET = 'chat-files';
   var $ = function (id) { return document.getElementById(id); };
+  var supabase = null, channel = null, seen = new Set(), pending = null;
+  var name = localStorage.getItem('wb-nick') || '', room = null, roomId = null, color = '#6b46a8';
+  var BUCKET = 'chat-files';
 
-  // ---- 凭证：XOR + Base64 混淆，源码中不留明文（前端无法真正加密，仅提高直接读取门槛）----
   function decodeStr(b64, key) {
     var raw = atob(b64), out = '';
     for (var i = 0; i < raw.length; i++) out += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length));
     return out;
   }
   var _ck = 'workdesk2026';
-  var saved = {
+  var cfg = {
     url: decodeStr('HxsGGxdfXERZRFZHAwsXEQ4IGhpfUl5RARweAkoWBhtTUlNFEkERBA==', _ck),
     key: decodeStr('BA0tGxEHHwJBWFNUGwotIQEIPSNhW14HLxggGz40HT4CSXZvNjAeAxcxHQdkdA==', _ck)
   };
-
-  function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2000);
-  }
-  function setStatus(ok, text) {
-    var s = $('status'); s.className = 'status' + (ok ? '' : ' off'); $('statusText').textContent = text;
-  }
-  function fmtSize(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
-  function fmtTime(v) { var d = new Date(v), p = function (n) { return n < 10 ? '0' + n : '' + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
-  function avatarColor(n) { var palette = ['#6b46a8','#3d7fd6','#2e9e6b','#d98a1f','#cf5473','#5a9e9e'], h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return palette[h % palette.length]; }
+  function hashPwd(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'h' + h.toString(36); }
+  function isAdmin(rid) { return !!localStorage.getItem('wb-admin-' + rid); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
+  function avatarColor(n) { var p = ['#6b46a8','#3d7fd6','#2e9e6b','#d98a1f','#cf5473','#5a9e9e'], h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return p[h % p.length]; }
+  function fmtTime(v) { var d = new Date(v), p = function (n) { return n < 10 ? '0' + n : '' + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function fmtDate(v) { if (!v) return '—'; var d = new Date(v); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fmtSize(b) { if (!b) return '0 B'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
 
   function initClient() {
-    if (!saved.url || !saved.key) { toast('连接配置缺失'); return false; }
-    if (typeof window.supabase === 'undefined') { toast('Supabase SDK 加载失败，检查网络'); return false; }
-    supabase = window.supabase.createClient(saved.url, saved.key);
+    if (typeof window.supabase === 'undefined') { toast('Supabase SDK 加载失败'); return false; }
+    supabase = window.supabase.createClient(cfg.url, cfg.key);
     return true;
   }
 
-  function appendMsg(m) {
-    if (!m || !m.id || seen.has(m.id)) return;
-    seen.add(m.id);
-    var msgs = $('msgs');
-    var sys = $('sysMsg'); if (sys) sys.remove();
-    var mine = m.name === name;
-    var el = document.createElement('div'); el.className = 'msg' + (mine ? ' mine' : '');
-    var av = document.createElement('div'); av.className = 'avatar';
-    av.style.background = m.color || avatarColor(m.name); av.textContent = m.name.slice(0, 1).toUpperCase();
-    var body = document.createElement('div'); body.className = 'body';
-    var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = m.name;
-    var bubble = document.createElement('div'); bubble.className = 'bubble';
-    if (m.type === 'text') {
-      bubble.textContent = m.text;
-    } else if (m.type === 'image') {
-      var im = document.createElement('img'); im.src = m.file_url; im.alt = m.file_name || 'image';
-      im.onclick = function () { $('lightImg').src = m.file_url; $('lightbox').classList.add('show'); };
-      bubble.appendChild(im);
-    } else if (m.type === 'file') {
-      var f = document.createElement('div'); f.className = 'file';
-      f.innerHTML = '<div class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>' +
-        '<div style="flex:1"><div class="fn">' + esc(m.file_name) + '</div><div class="fs">' + fmtSize(m.file_size || 0) + '</div></div>';
-      var a = document.createElement('a'); a.href = m.file_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '下载';
-      f.appendChild(a); bubble.appendChild(f);
-    }
-    var tm = document.createElement('div'); tm.className = 'time'; tm.textContent = fmtTime(m.created_at || Date.now());
-    body.appendChild(nm); body.appendChild(bubble); body.appendChild(tm);
-    el.appendChild(av); el.appendChild(body); msgs.appendChild(el);
-    msgs.scrollTop = msgs.scrollHeight;
+  function switchView(v) {
+    document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
+    $('view-' + v).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-view') === v); });
+    if (v === 'overview') refreshCounts();
+    if (v === 'rooms') loadRooms();
+    if (['customers','products','suppliers'].indexOf(v) >= 0) loadTable(v);
+    if (v === 'settings') { $('setNick').textContent = name || '未设置'; var c = 0; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wb-admin-') === 0) c++; }); $('setAdminRooms').textContent = c; }
+    if (v !== 'chat' && channel) { supabase.removeChannel(channel); channel = null; }
   }
+  document.querySelectorAll('.nav-item').forEach(function (el) { el.onclick = function () { switchView(el.getAttribute('data-view')); }; });
+  document.querySelectorAll('.q').forEach(function (el) { el.onclick = function () { switchView(el.getAttribute('data-goto')); }; });
 
-  function loadHistory() {
-    supabase.from('messages').select('*').eq('room', room).order('created_at', { ascending: true }).limit(200)
-      .then(function (res) {
-        if (res.error) { setStatus(false, '读取失败'); toast('读取历史消息失败：' + res.error.message); return; }
-        $('msgs').innerHTML = '';
-        seen.clear();
-        if (!res.data.length) {
-          var s = document.createElement('div'); s.className = 'sys'; s.id = 'sysMsg'; s.textContent = '欢迎进入 ' + room + '，开始聊天吧';
-          $('msgs').appendChild(s);
-        } else res.data.forEach(appendMsg);
+  function refreshCounts() {
+    ['rooms','customers','products','suppliers'].forEach(function (t) {
+      supabase.from(t).select('id', { count: 'exact', head: true }).then(function (res) {
+        var n = res.count || 0, cap = t.charAt(0).toUpperCase() + t.slice(1);
+        $('st' + cap).textContent = n; $('nav' + cap).textContent = n;
       });
-  }
-
-  function subscribe() {
-    if (channel) supabase.removeChannel(channel);
-    channel = supabase.channel('room-' + room)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room=eq.' + room }, function (payload) {
-        appendMsg(payload.new);
-      })
-      .subscribe(function (status) {
-        if (status === 'SUBSCRIBED') setStatus(true, '实时已连接');
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setStatus(false, '连接异常');
-        else setStatus(false, '连接中');
-      });
-  }
-
-  function join() {
-    name = $('inName').value.trim() || '匿名';
-    room = $('inRoom').value.trim() || 'lobby';
-    color = avatarColor(name);
-    if (!initClient()) return;
-    $('gate').classList.add('hide'); $('chat').classList.remove('hide');
-    $('roomTitle').textContent = room; $('meTag').textContent = name;
-    loadHistory(); subscribe();
-    $('input').focus();
-  }
-
-  function insert(row) {
-    if (!supabase) { toast('未配置 Supabase'); return; }
-    row.room = room; row.name = name; row.color = color;
-    supabase.from('messages').insert(row).then(function (res) {
-      if (res.error) toast('发送失败：' + res.error.message);
     });
   }
 
-  function sendText() {
-    var text = $('input').value.trim(); if (!text) return;
-    insert({ type: 'text', text: text });
-    $('input').value = '';
+  function loadRooms() {
+    supabase.from('rooms').select('*').order('created_at', { ascending: false }).then(function (res) {
+      var g = $('roomGrid'); g.innerHTML = '';
+      if (res.error) { g.innerHTML = '<div class="empty">读取失败：' + esc(res.error.message) + '</div>'; return; }
+      if (!res.data.length) { g.innerHTML = '<div class="empty" style="grid-column:1/-1">暂无房间，点右上角新建</div>'; return; }
+      res.data.forEach(function (r) {
+        var d = document.createElement('div'); d.className = 'card room';
+        d.innerHTML = '<h4>' + esc(r.name) + '</h4><span class="topic">' + esc(r.topic || '未分类') + '</span>' +
+          '<div class="desc">' + esc(r.description || '暂无描述') + '</div>' +
+          '<div class="meta">由 ' + esc(r.created_by || '成员') + ' 创建 · ' + fmtDate(r.created_at) + '</div>';
+        d.onclick = function () { enterRoom(r); };
+        g.appendChild(d);
+      });
+    });
   }
 
-  function pickFile(input, type) {
-    var f = input.files[0]; if (!f) return;
-    if (f.size > 10 * 1024 * 1024) { toast('文件超过 10MB'); input.value = ''; return; }
-    pending = { file: f, type: type };
-    $('preview').classList.add('show');
-    $('prevName').textContent = f.name + ' (' + fmtSize(f.size) + ')';
-    var pi = $('prevImg');
-    if (type === 'image') { pi.src = URL.createObjectURL(f); pi.classList.remove('hide'); }
-    else pi.classList.add('hide');
-    $('input').focus();
+  function openModal(html) { $('modal').innerHTML = html; $('modalMask').classList.add('show'); }
+  function closeModal() { $('modalMask').classList.remove('show'); }
+  $('modalMask').onclick = function (e) { if (e.target === $('modalMask')) closeModal(); };
+
+  $('newRoomBtn').onclick = function () {
+    openModal('<h3>新建主题房间</h3>' +
+      '<div class="field"><label>房间名称 *</label><input id="f_name" placeholder="如：AI获客交流群"></div>' +
+      '<div class="field"><label>主题</label><input id="f_topic" placeholder="如：产品咨询"></div>' +
+      '<div class="field"><label>描述</label><textarea id="f_desc" placeholder="这个房间用来做什么"></textarea></div>' +
+      '<div class="field"><label>群主口令（设置后可用群主身份删消息，可留空）</label><input id="f_pass" type="password" placeholder="留空则无人可删消息"></div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">创建</button></div>');
+    $('mCancel').onclick = closeModal;
+    $('mSave').onclick = function () {
+      var n = $('f_name').value.trim(); if (!n) { toast('房间名称必填'); return; }
+      var pass = $('f_pass').value.trim();
+      supabase.from('rooms').insert({ name: n, topic: $('f_topic').value.trim(), description: $('f_desc').value.trim(), admin_hash: pass ? hashPwd(pass) : '', created_by: name || '成员' }).then(function (res) {
+        if (res.error) { toast('创建失败：' + res.error.message); return; }
+        closeModal(); toast('房间已创建'); loadRooms(); refreshCounts();
+      });
+    };
+  };
+
+  var SCHEMA = {
+    customers: {
+      fields: [
+        { k:'name', l:'客户名 *', t:'text' }, { k:'company', l:'公司', t:'text' },
+        { k:'phone', l:'电话', t:'text' }, { k:'channel', l:'来源', t:'select', o:['短视频','搜索','社群','转介绍','其他'] },
+        { k:'stage', l:'阶段', t:'select', o:['新线索','跟进中','已报价','已成交','已流失'] },
+        { k:'intent_score', l:'意向分(0-100)', t:'number' }, { k:'note', l:'备注', t:'textarea' },
+        { k:'next_follow', l:'下次跟进', t:'date' }
+      ],
+      cols: [
+        { k:'name', l:'客户' }, { k:'company', l:'公司' }, { k:'channel', l:'来源' },
+        { k:'stage', l:'阶段', tag:true }, { k:'intent_score', l:'意向分' }, { k:'next_follow', l:'下次跟进', date:true }
+      ]
+    },
+    products: {
+      fields: [
+        { k:'name', l:'产品名 *', t:'text' }, { k:'sku', l:'编码', t:'text' },
+        { k:'category', l:'分类', t:'text' }, { k:'price', l:'价格', t:'number' },
+        { k:'status', l:'状态', t:'select', o:['在售','下架','开发中'] }, { k:'note', l:'备注', t:'textarea' }
+      ],
+      cols: [ { k:'name', l:'产品名' }, { k:'sku', l:'编码' }, { k:'category', l:'分类' }, { k:'price', l:'价格', money:true }, { k:'status', l:'状态', tag:true } ]
+    },
+    suppliers: {
+      fields: [
+        { k:'name', l:'供应商 *', t:'text' }, { k:'contact', l:'联系人', t:'text' },
+        { k:'phone', l:'电话', t:'text' }, { k:'category', l:'类别', t:'text' },
+        { k:'status', l:'状态', t:'select', o:['合作中','待评估','已终止'] }, { k:'note', l:'备注', t:'textarea' }
+      ],
+      cols: [ { k:'name', l:'供应商' }, { k:'contact', l:'联系人' }, { k:'phone', l:'电话' }, { k:'category', l:'类别' }, { k:'status', l:'状态', tag:true } ]
+    }
+  };
+  var searchTerm = '';
+  $('search').oninput = function () {
+    searchTerm = this.value.trim().toLowerCase();
+    var active = document.querySelector('.view.active'); if (!active) return;
+    var id = active.id.replace('view-', '');
+    if (SCHEMA[id]) loadTable(id); else if (id === 'rooms') loadRooms();
+  };
+
+  function loadTable(t) {
+    supabase.from(t).select('*').order('created_at', { ascending: false }).then(function (res) {
+      var tb = $('tb-' + t), em = $('em-' + t); tb.innerHTML = '';
+      var rows = res.data || [];
+      if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
+      em.style.display = rows.length ? 'none' : 'block';
+      var sc = SCHEMA[t];
+      rows.forEach(function (r) {
+        var tr = document.createElement('tr'), html = '';
+        sc.cols.forEach(function (c) {
+          var v = r[c.k];
+          if (c.date) v = fmtDate(v);
+          else if (c.money) v = '¥' + Number(v || 0).toLocaleString();
+          else if (c.tag) v = '<span class="tag ' + (v === '已成交' || v === '在售' || v === '合作中' ? 'green' : v === '已流失' || v === '已终止' || v === '下架' ? 'red' : '') + '">' + esc(v) + '</span>';
+          else v = esc(v);
+          html += '<td>' + (v === '' || v === null || v === undefined ? '—' : v) + '</td>';
+        });
+        html += '<td><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
+        tr.innerHTML = html;
+        tr.querySelector('.act-edit').onclick = function () { openForm(t, r); };
+        tr.querySelector('.act-del').onclick = function () {
+          if (!confirm('确认删除这条记录？')) return;
+          supabase.from(t).delete().eq('id', r.id).then(function (x) { if (x.error) toast('删除失败：' + x.error.message); else { toast('已删除'); loadTable(t); refreshCounts(); } });
+        };
+        tb.appendChild(tr);
+      });
+    });
   }
+  function openForm(t, row) {
+    var sc = SCHEMA[t], title = (row ? '编辑' : '新增') + ({ customers:'客户', products:'产品', suppliers:'供应商' }[t]);
+    var html = '<h3>' + title + '</h3>';
+    sc.fields.forEach(function (f) {
+      var v = row && row[f.k] != null ? row[f.k] : '';
+      html += '<div class="field"><label>' + f.l + '</label>';
+      if (f.t === 'select') { html += '<select id="f_' + f.k + '">' + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
+      else if (f.t === 'textarea') html += '<textarea id="f_' + f.k + '">' + esc(v) + '</textarea>';
+      else html += '<input id="f_' + f.k + '" type="' + (f.t === 'number' ? 'number' : f.t === 'date' ? 'date' : 'text') + '" value="' + esc(v) + '">';
+      html += '</div>';
+    });
+    html += '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>';
+    openModal(html);
+    $('mCancel').onclick = closeModal;
+    $('mSave').onclick = function () {
+      var obj = {};
+      sc.fields.forEach(function (f) { var el = $('f_' + f.k); obj[f.k] = f.t === 'number' ? (Number(el.value) || 0) : el.value.trim(); });
+      var q = row ? supabase.from(t).update(obj).eq('id', row.id) : supabase.from(t).insert(obj);
+      q.then(function (res) { if (res.error) { toast('保存失败：' + res.error.message); return; } closeModal(); toast('已保存'); loadTable(t); refreshCounts(); });
+    };
+  }
+  document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { openForm(el.getAttribute('data-add'), null); }; });
+
+  function enterRoom(r) {
+    roomId = r.id; room = r.name;
+    if (!name) { var n = prompt('先取个昵称', ''); if (n && n.trim()) { name = n.trim(); localStorage.setItem('wb-nick', name); } else name = '匿名'; }
+    color = avatarColor(name);
+    $('chatRoomName').textContent = room; $('myAvatar').textContent = name.slice(0, 1).toUpperCase();
+    $('roleTag').textContent = isAdmin(roomId) ? '群主' : '普通成员';
+    $('adminBtn').textContent = isAdmin(roomId) ? '退出群主' : '群主登录';
+    if (!initClient()) return;
+    switchView('chat');
+    loadHistory(); subscribe(); $('input').focus();
+  }
+  function appendMsg(m) {
+    if (!m || !m.id || seen.has(m.id)) return;
+    seen.add(m.id);
+    var msgs = $('msgs'), sys = $('sysMsg'); if (sys) sys.remove();
+    var mine = m.name === name;
+    var el = document.createElement('div'); el.className = 'msg' + (mine ? ' mine' : '');
+    var av = document.createElement('div'); av.className = 'avatar';
+    av.style.background = m.color || avatarColor(m.name || '?'); av.textContent = (m.name || '?').slice(0, 1).toUpperCase();
+    var body = document.createElement('div'); body.className = 'body';
+    var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = m.name || '?';
+    var bubble = document.createElement('div'); bubble.className = 'bubble';
+    if (m.type === 'text') bubble.textContent = m.text || '';
+    else if (m.type === 'image') { var im = document.createElement('img'); im.src = m.file_url; im.alt = m.file_name || 'image'; im.onclick = function () { $('lightImg').src = m.file_url; $('lightbox').classList.add('show'); }; bubble.appendChild(im); }
+    else if (m.type === 'file') {
+      var f = document.createElement('div'); f.className = 'file';
+      var s = document.createElement('span'); s.textContent = '📎 ' + (m.file_name || 'file') + ' (' + fmtSize(m.file_size) + ') '; f.appendChild(s);
+      var a = document.createElement('a'); a.href = m.file_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '下载'; f.appendChild(a); bubble.appendChild(f);
+    }
+    var tm = document.createElement('div'); tm.className = 'time'; tm.textContent = fmtTime(m.created_at || Date.now());
+    if (isAdmin(roomId)) { var del = document.createElement('span'); del.className = 'del'; del.textContent = '删除'; del.onclick = function () { delMsg(m.id, el); }; tm.appendChild(del); }
+    body.appendChild(nm); body.appendChild(bubble); body.appendChild(tm);
+    el.appendChild(av); el.appendChild(body); el._mid = m.id; msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight;
+  }
+  function delMsg(id, el) {
+    if (!confirm('确认删除这条消息？')) return;
+    supabase.from('messages').delete().eq('id', id).then(function (res) { if (res.error) toast('删除失败：' + res.error.message); else { el.remove(); toast('消息已删除'); } });
+  }
+  function loadHistory() {
+    supabase.from('messages').select('*').eq('room', roomId).order('created_at', { ascending: true }).limit(200).then(function (res) {
+      if (res.error) { toast('读取失败：' + res.error.message); return; }
+      $('msgs').innerHTML = ''; seen.clear();
+      if (!res.data.length) { var s = document.createElement('div'); s.className = 'sys'; s.id = 'sysMsg'; s.style.cssText = 'text-align:center;color:var(--muted);font-size:12px;padding:20px'; s.textContent = '欢迎进入 ' + room + '，开始聊天吧'; $('msgs').appendChild(s); }
+      else res.data.forEach(appendMsg);
+    });
+  }
+  function subscribe() {
+    if (channel) supabase.removeChannel(channel);
+    channel = supabase.channel('room-' + roomId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room=eq.' + roomId }, function (p) { appendMsg(p.new); })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, function (p) {
+        var nodes = $('msgs').querySelectorAll('.msg');
+        for (var i = 0; i < nodes.length; i++) { if (nodes[i]._mid === p.old.id) { nodes[i].remove(); break; } }
+      })
+      .subscribe(function (s) { $('chatStatus').textContent = s === 'SUBSCRIBED' ? '实时已连接' : s === 'CHANNEL_ERROR' ? '连接异常' : '连接中'; });
+  }
+  function insert(row) {
+    row.room = roomId; row.name = name; row.color = color;
+    supabase.from('messages').insert(row).then(function (res) { if (res.error) toast('发送失败：' + res.error.message); });
+  }
+  function sendText() { var t = $('input').value.trim(); if (!t) return; insert({ type: 'text', text: t }); $('input').value = ''; }
+  $('sendBtn').onclick = function () { if (pending) sendPending(); else sendText(); };
+  $('input').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (pending) sendPending(); else sendText(); } };
+  $('imgBtn').onclick = function () { $('imgInput').click(); };
+  $('fileBtn').onclick = function () { $('fileInput').click(); };
+  $('lightbox').onclick = function () { this.classList.remove('show'); };
+  $('backRooms').onclick = function () { switchView('rooms'); };
+  $('nickBtn').onclick = function () { var n = prompt('修改昵称', name); if (n && n.trim()) { name = n.trim(); localStorage.setItem('wb-nick', name); color = avatarColor(name); $('myAvatar').textContent = name.slice(0, 1).toUpperCase(); toast('昵称已更新'); } };
+  $('adminBtn').onclick = function () {
+    if (isAdmin(roomId)) { localStorage.removeItem('wb-admin-' + roomId); $('roleTag').textContent = '普通成员'; $('adminBtn').textContent = '群主登录'; toast('已退出群主身份'); return; }
+    supabase.from('rooms').select('admin_hash').eq('id', roomId).single().then(function (res) {
+      if (res.error || !res.data.admin_hash) { toast('该房间未设置群主口令'); return; }
+      var p = prompt('输入群主口令', ''); if (p === null) return;
+      if (hashPwd(p) === res.data.admin_hash) { localStorage.setItem('wb-admin-' + roomId, '1'); $('roleTag').textContent = '群主'; $('adminBtn').textContent = '退出群主'; toast('群主身份已解锁'); loadHistory(); }
+      else toast('口令不正确');
+    });
+  };
 
   function clearPending() {
     pending = null; $('preview').classList.remove('show');
     $('imgInput').value = ''; $('fileInput').value = '';
     var pi = $('prevImg'); if (pi.src) { URL.revokeObjectURL(pi.src); pi.src = ''; } pi.classList.add('hide');
   }
-
+  function pickFile(input, type) {
+    var f = input.files[0]; if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { toast('文件超过 10MB'); input.value = ''; return; }
+    pending = { file: f, type: type };
+    $('preview').classList.add('show'); $('prevName').textContent = f.name + ' (' + fmtSize(f.size) + ')';
+    var pi = $('prevImg');
+    if (type === 'image') { pi.src = URL.createObjectURL(f); pi.classList.remove('hide'); }
+    else pi.classList.add('hide');
+    $('input').focus();
+  }
   function sendPending() {
     if (!pending) return false;
     var f = pending.file, type = pending.type;
-    if (!supabase) { toast('未配置 Supabase'); return true; }
+    if (!supabase) { toast('未连接'); return true; }
     var ext = (f.name.match(/\.[a-zA-Z0-9]{1,6}$/) || [''])[0];
-    var path = room + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+    var path = roomId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
     var btn = $('sendBtn'); btn.textContent = '上传中…'; btn.disabled = true;
     supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream' })
       .then(function (res) {
@@ -287,24 +558,16 @@
       .finally(function () { btn.textContent = '发送'; btn.disabled = false; clearPending(); });
     return true;
   }
-
-  $('joinBtn').onclick = join;
-  ['inName','inRoom'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') join(); }); });
-  $('sendBtn').onclick = function () { if (!sendPending()) sendText(); };
-  $('input').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!sendPending()) sendText(); }
-  });
-  $('imgBtn').onclick = function () { $('imgInput').click(); };
-  $('fileBtn').onclick = function () { $('fileInput').click(); };
   $('imgInput').onchange = function () { pickFile(this, 'image'); };
   $('fileInput').onchange = function () { pickFile(this, 'file'); };
   $('prevCancel').onclick = clearPending;
-  $('lightbox').onclick = function () { this.classList.remove('show'); };
-  $('meTag').onclick = function () {
-    var n = prompt('修改昵称', name);
-    if (n && n.trim()) { name = n.trim(); color = avatarColor(name); $('meTag').textContent = name; toast('昵称已更新，新消息生效'); }
-  };
 
+  function tick() { var d = new Date(), wk = ['日','一','二','三','四','五','六'][d.getDay()]; $('date').textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + wk; $('time').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+  tick(); setInterval(tick, 1000);
+
+  if (name) $('myAvatar').textContent = name.slice(0, 1).toUpperCase();
+  initClient();
+  refreshCounts();
 })();
 </script>
 </body>
