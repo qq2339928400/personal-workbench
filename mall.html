@@ -42,7 +42,19 @@
   .list.show { display:none; }
   .back { display:inline-flex;align-items:center;gap:5px;color:var(--purple);font-size:13px;cursor:pointer;margin-bottom:14px;background:none;border:none;padding:0; }
   .dcard { background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px; }
-  .dcard .dimg { width:100%;border-radius:10px;background:#f4f2fa; }
+  .carousel { position:relative;border-radius:10px;overflow:hidden;background:#f4f2fa; }
+  .carousel .track { display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch; }
+  .carousel .track::-webkit-scrollbar { display:none; }
+  .carousel .slide { flex:0 0 100%;scroll-snap-align:start;aspect-ratio:4/3;background:#f4f2fa;display:grid;place-items:center; }
+  .carousel .slide img { width:100%;height:100%;object-fit:cover;display:block; }
+  .carousel .slide.ph { color:var(--muted);font-size:12px; }
+  .carousel .car-nav { position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border:none;border-radius:50%;background:rgba(30,20,50,.52);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0; }
+  .carousel .car-nav.prev { left:8px; }
+  .carousel .car-nav.next { right:8px; }
+  .carousel .dots { position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px; }
+  .carousel .dots i { width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 0 2px rgba(0,0,0,.25);transition:.15s;cursor:pointer; }
+  .carousel .dots i.on { width:16px;border-radius:3px;background:#fff; }
+  .carousel .count { position:absolute;right:8px;top:8px;background:rgba(30,20,50,.6);color:#fff;font-size:11px;border-radius:10px;padding:3px 8px; }
   .dcard h2 { font-size:19px;margin:14px 0 6px; }
   .dcard .dprice { font-size:22px;font-weight:700;color:var(--red);margin:8px 0; }
   .dcard .dnote { font-size:13px;color:var(--muted);line-height:1.7; }
@@ -126,6 +138,16 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function getProductImages(p) {
+    if (!p) return [];
+    var arr = [];
+    if (Array.isArray(p.images)) arr = p.images;
+    else if (typeof p.images === 'string' && p.images.trim().charAt(0) === '[') {
+      try { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) arr = parsed; } catch (e) {}
+    }
+    if (!arr.length && p.image_url) arr = [p.image_url];
+    return arr.filter(function (u) { return typeof u === 'string' && u.trim(); });
+  }
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2300); }
   function decodeStr(b64, key) { var raw = atob(b64), out = ''; for (var i = 0; i < raw.length; i++) out += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length)); return out; }
   var _ck = 'workdesk2026';
@@ -135,7 +157,7 @@
   };
   var BUCKET = 'chat-files';
   var REDIRECT_TO = window.location.origin + window.location.pathname;
-  var supabase = null, authUser = null, curProduct = null, myRevImage = '';
+  var supabase = null, authUser = null, curProduct = null, myRevImage = '', carouselTimer = null;
 
   function initClient() {
     if (typeof window.supabase === 'undefined') { toast('SDK 加载失败，请刷新'); return false; }
@@ -255,7 +277,8 @@
         var avgMap = {};
         (rr.data || []).forEach(function (r) { (avgMap[r.product_id] = avgMap[r.product_id] || []).push(r.rating); });
         rows.forEach(function (p) {
-          var img = p.image_url ? '<img class="pimg" src="' + esc(p.image_url) + '" alt="">' : '<div class="pimg ph">暂无图片</div>';
+          var pics = getProductImages(p);
+          var img = pics.length ? '<img class="pimg" src="' + esc(pics[0]) + '" alt="">' : '<div class="pimg ph">暂无图片</div>';
           var arr = avgMap[p.id] || [], av = arr.length ? (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1) : null;
           var rate = av ? '<div class="prate">' + starStr(Math.round(av)) + ' ' + av + ' <span class="cnt">(' + arr.length + '条)</span></div>' : '<div class="prate cnt">暂无评价</div>';
           var c = document.createElement('div'); c.className = 'card';
@@ -270,12 +293,59 @@
   }
 
   // ---------- 产品详情 + 评价 ----------
+  function stopCarousel() { if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; } }
+  function initCarousel(imgs) {
+    stopCarousel();
+    var track = $('pTrack'); if (!track || imgs.length < 2) return;
+    var dots = $('pDots'), idx = 0;
+    function paint() {
+      idx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+      if (idx < 0) idx = 0;
+      if (idx >= imgs.length) idx = imgs.length - 1;
+      Array.prototype.forEach.call(dots.querySelectorAll('i'), function (d, i) { d.classList.toggle('on', i === idx); });
+      $('pCount').textContent = (idx + 1) + ' / ' + imgs.length;
+    }
+    function go(i) {
+      idx = (i + imgs.length) % imgs.length;
+      if (track.scrollTo) track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+      else track.scrollLeft = idx * track.clientWidth;
+      paint();
+    }
+    function start() { if (!carouselTimer) carouselTimer = setInterval(function () { go(idx + 1); }, 4000); }
+    function stop() { stopCarousel(); }
+    $('carPrev').onclick = function () { go(idx - 1); };
+    $('carNext').onclick = function () { go(idx + 1); };
+    track.addEventListener('scroll', paint, { passive: true });
+    track.addEventListener('mouseenter', stop);
+    track.addEventListener('mouseleave', start);
+    track.addEventListener('touchstart', stop, { passive: true });
+    track.addEventListener('touchend', start, { passive: true });
+    Array.prototype.forEach.call(dots.querySelectorAll('i'), function (d, i) { d.onclick = function () { go(i); }; });
+    Array.prototype.forEach.call(track.querySelectorAll('.slide'), function (s, i) {
+      s.onclick = function () {
+        if (Math.abs(track.scrollLeft - i * track.clientWidth) > 8) return;
+        $('lightImg').src = imgs[i]; $('lightbox').classList.add('show');
+      };
+    });
+    start();
+  }
   function openDetail(p) {
+    stopCarousel();
     curProduct = p;
-    $('listView').classList.remove('show');
+    $('listView').classList.add('show');
     $('detailView').classList.add('show');
     window.scrollTo(0, 0);
-    var img = p.image_url ? '<img class="dimg" src="' + esc(p.image_url) + '" alt="">' : '';
+    var imgs = getProductImages(p);
+    var slides = imgs.length
+      ? imgs.map(function (u, i) { return '<div class="slide"><img src="' + esc(u) + '" alt="' + esc(p.name) + ' ' + (i + 1) + '"></div>'; }).join('')
+      : '<div class="slide ph">暂无图片</div>';
+    var controls = imgs.length > 1
+      ? '<button class="car-nav prev" id="carPrev" type="button" aria-label="上一张">‹</button>' +
+        '<button class="car-nav next" id="carNext" type="button" aria-label="下一张">›</button>' +
+        '<div class="dots" id="pDots">' + imgs.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+        '<span class="count" id="pCount">1 / ' + imgs.length + '</span>'
+      : '';
+    var img = '<div class="carousel" id="pCarousel"><div class="track" id="pTrack">' + slides + '</div>' + controls + '</div>';
     $('detailBody').innerHTML = '<div class="dcard">' + img +
       '<h2>' + esc(p.name) + '</h2>' +
       '<div class="dprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' +
@@ -284,6 +354,7 @@
       '<button class="btn" id="buyBtn" style="margin-top:14px">申请购买 / 咨询</button>' +
       '<div class="dmeta">编码 ' + esc(p.sku || '—') + ' · 上架 ' + fmtDate(p.created_at) + '</div></div>';
     $('buyBtn').onclick = openBuySheet;
+    initCarousel(imgs);
     loadReviews(p.id);
     renderWriteBox();
   }
@@ -302,7 +373,7 @@
       if (!cn || !ph) { toast('称呼和电话必填'); return; }
       var qty = Math.max(1, Number($('buy_qty').value) || 1);
       supabase.from('orders').insert({
-        product_id: p.id, product_name: p.name, product_image: p.image_url || '',
+        product_id: p.id, product_name: p.name, product_image: getProductImages(p)[0] || '',
         price: p.price || 0, qty: qty, customer_name: cn, phone: ph,
         note: $('buy_note').value.trim(), status: '待处理'
       }).then(function (res) {
@@ -395,7 +466,8 @@
     };
   }
   $('backBtn').onclick = function () {
-    $('detailView').classList.remove('show'); $('listView').classList.add('show');
+    stopCarousel();
+    $('detailView').classList.remove('show'); $('listView').classList.remove('show');
     curProduct = null; window.scrollTo(0, 0); loadProducts();
   };
 

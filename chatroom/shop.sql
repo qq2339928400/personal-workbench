@@ -7,6 +7,8 @@
 
 -- ---------- 1. products 加图片字段 ----------
 alter table products add column if not exists image_url text default '';
+-- 多图数组（JSON 字符串），首图同步写入 image_url；完整迁移见 product-images.sql
+alter table products add column if not exists images text default '[]';
 
 -- ---------- 2. 购买申请表 orders ----------
 create table if not exists orders (

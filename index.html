@@ -170,11 +170,18 @@
   .acct-panel .btn { margin-right:2px; }
   .acct-mail { font-size:13.5px; font-weight:600; }
   .lock-note { font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.6; }
-  .img-field { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
-  .img-thumb { width:72px; height:72px; border-radius:9px; border:1px solid var(--line); object-fit:cover; background:#faf9fd; }
-  .img-thumb.ph { display:grid; place-items:center; color:var(--muted); font-size:11px; }
-  .img-actions { display:flex; flex-direction:column; gap:6px; }
+  .img-field { margin-bottom:10px; }
+  .img-list { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; }
+  .img-item { position:relative; width:82px; height:82px; border-radius:9px; border:1px solid var(--line); overflow:hidden; background:#faf9fd; }
+  .img-item img { width:100%; height:100%; object-fit:cover; display:block; }
+  .img-item .img-badge { position:absolute; left:4px; top:4px; background:rgba(107,70,168,.92); color:#fff; font-size:10px; line-height:1; border-radius:8px; padding:4px 6px; }
+  .img-item .img-item-ops { position:absolute; right:3px; bottom:3px; display:flex; gap:3px; }
+  .img-item .img-item-ops button { width:20px; height:20px; border:none; border-radius:5px; background:rgba(30,20,50,.72); color:#fff; font-size:11px; line-height:1; cursor:pointer; padding:0; }
+  .img-item .img-item-ops button:hover { background:var(--purple); }
+  .img-actions { display:flex; gap:6px; flex-wrap:wrap; }
   .img-actions .btn.sm { width:auto; }
+  .img-cell { position:relative; display:inline-block; }
+  .img-cell b { position:absolute; right:-5px; top:-6px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--purple); color:#fff; font-size:10px; line-height:17px; text-align:center; }
   .shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
   .shop-card { padding:0; overflow:hidden; display:flex; flex-direction:column; }
   .shop-card .pimg { width:100%; height:150px; object-fit:cover; background:#f4f2fa; display:block; }
@@ -678,6 +685,22 @@
   }
   $('newRoomBtn').onclick = function () { if (requireAuth()) openRoomForm(null); };
 
+  // 兼容旧数据：image_url 单图；新数据：images 为图片 URL 数组（JSON 字符串）
+  function parseImages(p) {
+    if (!p) return [];
+    var arr = [];
+    if (Array.isArray(p.images)) arr = p.images;
+    else if (typeof p.images === 'string' && p.images.trim().charAt(0) === '[') {
+      try { var parsed = JSON.parse(p.images); if (Array.isArray(parsed)) arr = parsed; } catch (e) {}
+    }
+    if (!arr.length && p.image_url) arr = [p.image_url];
+    return arr.filter(function (u) { return typeof u === 'string' && u.trim(); });
+  }
+  function imageExt(f) {
+    var m = (f.name || '').match(/\.[a-zA-Z0-9]{1,6}$/);
+    if (m) return m[0];
+    return f.type === 'image/jpeg' ? '.jpg' : f.type === 'image/webp' ? '.webp' : '.png';
+  }
   var SCHEMA = {
     customers: {
       fields: [
@@ -694,7 +717,7 @@
     },
     products: {
       fields: [
-        { k:'image_url', l:'产品图片', t:'image' },
+        { k:'images', l:'产品图片（第一张为首图）', t:'images' },
         { k:'name', l:'产品名 *', t:'text' }, { k:'sku', l:'编码', t:'text' },
         { k:'category', l:'分类', t:'text' }, { k:'price', l:'价格', t:'number' },
         { k:'status', l:'状态', t:'select', o:['在售','下架','开发中'] }, { k:'note', l:'备注', t:'textarea' }
@@ -729,7 +752,10 @@
         var tr = document.createElement('tr'), html = '';
         sc.cols.forEach(function (c) {
           var v = r[c.k];
-          if (c.image) v = v && v !== '' ? '<img src="' + esc(v) + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px">' : '—';
+          if (c.image) {
+            var imgs = parseImages(r);
+            v = imgs.length ? '<span class="img-cell"><img src="' + esc(imgs[0]) + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px">' + (imgs.length > 1 ? '<b>' + imgs.length + '</b>' : '') + '</span>' : '—';
+          }
           else if (c.date) v = fmtDate(v);
           else if (c.money) v = '¥' + Number(v || 0).toLocaleString();
           else if (c.tag) v = '<span class="tag ' + (v === '已成交' || v === '在售' || v === '合作中' ? 'green' : v === '已流失' || v === '已终止' || v === '下架' ? 'red' : '') + '">' + esc(v) + '</span>';
@@ -753,14 +779,13 @@
     var imageKey = null;
     sc.fields.forEach(function (f) {
       var v = row && row[f.k] != null ? row[f.k] : '';
-      html += '<div class="field"><label>' + f.l + (f.t === 'image' ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（可 Ctrl+V 粘贴）</span>' : '') + '</label>';
-      if (f.t === 'image') {
+      html += '<div class="field"><label>' + f.l + (f.t === 'images' ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（可多选 / Ctrl+V 粘贴 / ↑↓ 调整顺序）</span>' : '') + '</label>';
+      if (f.t === 'images') {
         imageKey = f.k;
-        var placeholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-        html += '<div class="img-field"><img id="fimg_thumb" class="img-thumb' + (v ? '' : ' ph') + '" src="' + (v ? esc(v) : placeholder) + '" alt="">' +
-                '<span id="fimgEmpty" style="font-size:12px;color:var(--muted)' + (v ? ';display:none' : '') + '">暂无图片</span>' +
-                '<div class="img-actions"><button class="btn sm" id="fimgPick" type="button">选择图片</button><button class="btn ghost sm" id="fimgClear" type="button" style="' + (v ? '' : 'display:none') + '">移除</button></div></div>' +
-                '<input type="file" id="fimgInput" accept="image/*">';
+        html += '<div class="img-field"><div class="img-list" id="fimgList"></div>' +
+                '<span id="fimgEmpty" style="font-size:12px;color:var(--muted)">暂无图片，可多选或 Ctrl+V 粘贴</span>' +
+                '<div class="img-actions"><button class="btn sm" id="fimgPick" type="button">选择图片（可多选）</button></div></div>' +
+                '<input type="file" id="fimgInput" accept="image/*" multiple>';
       }
       else if (f.t === 'select') { html += '<select id="f_' + f.k + '">' + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
       else if (f.t === 'textarea') html += '<textarea id="f_' + f.k + '">' + esc(v) + '</textarea>';
@@ -770,58 +795,103 @@
     html += '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>';
     openModal(html);
     $('mCancel').onclick = closeModal;
-    var pickedFile = null, curUrl = row && row[imageKey] ? row[imageKey] : '', removed = false;
+    var imageItems = imageKey ? parseImages(row).map(function (u) { return { url: u }; }) : [];
     if (imageKey) {
-      var EMPTY_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-      function setPickedImage(f) {
-        if (f.size > 10 * 1024 * 1024) { toast('图片超过 10MB'); return; }
-        pickedFile = f; removed = false;
-        $('fimg_thumb').src = URL.createObjectURL(f); $('fimg_thumb').classList.remove('ph');
-        $('fimgEmpty').style.display = 'none'; $('fimgClear').style.display = '';
+      function renderImages() {
+        var box = $('fimgList'); if (!box) return;
+        box.innerHTML = '';
+        imageItems.forEach(function (item, i) {
+          var d = document.createElement('div'); d.className = 'img-item';
+          var src = item.url || item.preview || '';
+          d.innerHTML = '<img src="' + esc(src) + '" alt="">' +
+            '<span class="img-badge">' + (i === 0 ? '首图' : (i + 1)) + '</span>' +
+            '<div class="img-item-ops">' +
+              '<button type="button" data-op="up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button type="button" data-op="down" data-i="' + i + '"' + (i === imageItems.length - 1 ? ' disabled' : '') + '>↓</button>' +
+              '<button type="button" data-op="del" data-i="' + i + '">×</button>' +
+            '</div>';
+          box.appendChild(d);
+        });
+        $('fimgEmpty').style.display = imageItems.length ? 'none' : '';
+        box.querySelectorAll('button[data-op]').forEach(function (btn) {
+          btn.onclick = function () {
+            var i = Number(btn.getAttribute('data-i')), op = btn.getAttribute('data-op');
+            if (op === 'del') {
+              var gone = imageItems.splice(i, 1)[0];
+              if (gone && gone.preview) URL.revokeObjectURL(gone.preview);
+            } else if (op === 'up' && i > 0) {
+              var t = imageItems[i - 1]; imageItems[i - 1] = imageItems[i]; imageItems[i] = t;
+            } else if (op === 'down' && i < imageItems.length - 1) {
+              var t2 = imageItems[i + 1]; imageItems[i + 1] = imageItems[i]; imageItems[i] = t2;
+            }
+            renderImages();
+          };
+        });
       }
+      function addFiles(files) {
+        if (!files || !files.length) return;
+        var added = 0;
+        for (var i = 0; i < files.length; i++) {
+          var f = files[i];
+          if (!f.type || f.type.indexOf('image/') !== 0) { toast('已忽略非图片文件'); continue; }
+          if (f.size > 10 * 1024 * 1024) { toast('图片超过 10MB：' + (f.name || '剪贴板图片')); continue; }
+          imageItems.push({ file: f, preview: URL.createObjectURL(f) }); added++;
+        }
+        if (added) { renderImages(); toast('已添加 ' + added + ' 张图片'); }
+      }
+      renderImages();
       $('fimgPick').onclick = function () { $('fimgInput').click(); };
-      $('fimgInput').onchange = function () { var f = this.files[0]; if (f) setPickedImage(f); };
-      $('fimgClear').onclick = function () {
-        pickedFile = null; removed = true;
-        $('fimg_thumb').src = EMPTY_IMG; $('fimg_thumb').classList.add('ph');
-        $('fimgEmpty').style.display = ''; $('fimgInput').value = '';
-        this.style.display = 'none';
-      };
-      // 表单打开时支持 Ctrl+V 粘贴剪贴板图片（仅图片，不影响文本粘贴）
+      $('fimgInput').onchange = function () { addFiles(this.files); this.value = ''; };
+      // 表单打开时支持 Ctrl+V 粘贴多张图片（仅图片，不影响文本粘贴）
       if (formPasteHandler) document.removeEventListener('paste', formPasteHandler);
       formPasteHandler = function (e) {
-        if (!$('modalMask').classList.contains('show') || !$('fimg_thumb')) return;
-        var items = e.clipboardData && e.clipboardData.items;
+        if (!$('modalMask').classList.contains('show') || !$('fimgList')) return;
+        var items = e.clipboardData && e.clipboardData.items, files = [];
         if (!items) return;
         for (var i = 0; i < items.length; i++) {
           if (items[i].kind === 'file' && items[i].type.indexOf('image/') === 0) {
-            var f = items[i].getAsFile();
-            if (f) { e.preventDefault(); setPickedImage(f); toast('已粘贴图片'); return; }
+            var f = items[i].getAsFile(); if (f) files.push(f);
           }
         }
+        if (files.length) { e.preventDefault(); addFiles(files); }
       };
       document.addEventListener('paste', formPasteHandler);
     }
     $('mSave').onclick = function () {
       var obj = {};
       sc.fields.forEach(function (f) {
-        if (f.t === 'image') return;
+        if (f.t === 'images') return;
         var el = $('f_' + f.k); obj[f.k] = f.t === 'number' ? (Number(el.value) || 0) : el.value.trim();
       });
+      var saveBtn = $('mSave'); saveBtn.disabled = true; saveBtn.textContent = '保存中…';
       function save() {
-        if (imageKey) obj[imageKey] = curUrl;
+        if (imageKey) {
+          var urls = imageItems.map(function (x) { return x.url; }).filter(Boolean);
+          obj.images = JSON.stringify(urls);
+          obj.image_url = urls[0] || '';
+        }
         var q = row ? supabase.from(t).update(obj).eq('id', row.id) : supabase.from(t).insert(obj);
-        q.then(function (res) { if (res.error) { toast('保存失败：' + res.error.message); return; } closeModal(); toast('已保存'); loadTable(t); refreshCounts(); });
+        q.then(function (res) {
+          saveBtn.disabled = false; saveBtn.textContent = '保存';
+          if (res.error) {
+            toast(/images/.test(res.error.message) ? '保存失败：请先在 Supabase 执行 product-images.sql' : '保存失败：' + res.error.message);
+            return;
+          }
+          closeModal(); toast('已保存'); loadTable(t); refreshCounts();
+        }).catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = '保存'; toast('保存失败：' + (e.message || e)); });
       }
-      if (pickedFile) {
-        var ext = (pickedFile.name.match(/\.[a-zA-Z0-9]{1,6}$/) || ['.png'])[0];
-        var path = 'products/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-        supabase.storage.from(BUCKET).upload(path, pickedFile, { contentType: pickedFile.type || 'image/png' }).then(function (res) {
+      var queue = imageItems.filter(function (x) { return x.file && !x.url; }), qi = 0;
+      function uploadNext() {
+        if (qi >= queue.length) { save(); return; }
+        var item = queue[qi++], f = item.file;
+        var path = 'products/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + imageExt(f);
+        supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type || 'image/png' }).then(function (res) {
           if (res.error) throw res.error;
-          curUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-          save();
-        }).catch(function (e) { toast('图片上传失败：' + (e.message || e)); });
-      } else { if (removed) curUrl = ''; save(); }
+          item.url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+          uploadNext();
+        }).catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = '保存'; toast('图片上传失败：' + (e.message || e)); });
+      }
+      uploadNext();
     };
   }
   document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { if (requireAuth()) openForm(el.getAttribute('data-add'), null); }; });
@@ -835,7 +905,8 @@
       if (searchTerm) rows = rows.filter(function (p) { return JSON.stringify(p).toLowerCase().indexOf(searchTerm) >= 0; });
       if (!rows.length) { g.innerHTML = '<div class="empty" style="grid-column:1/-1">暂无在售产品</div>'; return; }
       rows.forEach(function (p) {
-        var img = p.image_url ? '<img class="pimg" src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '">' : '<div class="pimg ph">暂无图片</div>';
+        var shopImgs = parseImages(p);
+        var img = shopImgs.length ? '<img class="pimg" src="' + esc(shopImgs[0]) + '" alt="' + esc(p.name) + '">' : '<div class="pimg ph">暂无图片</div>';
         var d = document.createElement('div'); d.className = 'card shop-card';
         d.innerHTML = img + '<div class="pbody"><div class="pname">' + esc(p.name) + '</div>' +
           (p.sku ? '<div class="psku">编码 ' + esc(p.sku) + '</div>' : '') +
@@ -861,7 +932,7 @@
       if (!cn || !ph) { toast('称呼和联系电话必填'); return; }
       var qty = Math.max(1, Number($('buy_qty').value) || 1);
       supabase.from('orders').insert({
-        product_id: p.id, product_name: p.name, product_image: p.image_url || '',
+        product_id: p.id, product_name: p.name, product_image: parseImages(p)[0] || '',
         price: p.price || 0, qty: qty, customer_name: cn, phone: ph, note: $('buy_note').value.trim(), status: '待处理'
       }).then(function (res) {
         if (res.error) { toast('提交失败：' + res.error.message); return; }
