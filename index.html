@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 获客工作台</title>
+<title data-site-name>AI 获客工作台</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   :root { --purple:#6b46a8; --deep:#4a2f80; --soft:#efe8fa; --accent:#7c4dab; --green:#2e9e6b; --blue:#3d7fd6; --amber:#d98a1f; --red:#d9534f; --ink:#2b2b3a; --muted:#8b8b9a; --line:#ece9f3; --bg:#f4f2fa; --card:#fff; }
@@ -182,6 +184,29 @@
   .img-actions .btn.sm { width:auto; }
   .img-cell { position:relative; display:inline-block; }
   .img-cell b { position:absolute; right:-5px; top:-6px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--purple); color:#fff; font-size:10px; line-height:17px; text-align:center; }
+  .md-toolbar { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
+  .md-toolbar button { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:5px 9px; font-size:11.5px; cursor:pointer; }
+  .md-toolbar button:hover { border-color:var(--accent); color:var(--accent); }
+  textarea.md-input { width:100%; min-height:150px; border:1px solid var(--line); border-radius:9px; padding:10px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6; resize:vertical; outline:none; }
+  textarea.md-input:focus { border-color:var(--accent); }
+  .md-preview { border:1px solid var(--line); border-radius:9px; padding:12px; background:#fcfbfe; min-height:90px; font-size:13px; line-height:1.7; word-break:break-word; }
+  .md-preview h1,.md-preview h2,.md-preview h3 { margin:8px 0; }
+  .md-preview p { margin:6px 0; }
+  .md-preview ul,.md-preview ol { padding-left:20px; }
+  .md-preview img { max-width:100%; border-radius:8px; margin:6px 0; }
+  .md-preview a { color:var(--accent); }
+  .md-preview code { background:#f0edf7; padding:1px 5px; border-radius:4px; }
+  .md-preview pre { background:#f0edf7; padding:10px; border-radius:8px; overflow:auto; }
+  .field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .check-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .check-grid label { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink); padding:8px 10px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+  .check-grid input { width:auto; }
+  .inline-tag { display:inline-block; background:var(--soft); color:var(--accent); border-radius:6px; padding:2px 7px; font-size:11px; margin-right:4px; }
+  .method-card { padding:18px; }
+  .method-card h4 { font-size:15px; margin-bottom:6px; }
+  .method-card .mstep { font-size:12.5px; line-height:1.8; color:var(--muted); }
+  .method-card .mstep b { color:var(--ink); }
+  .method-card .mwarn { margin-top:10px; background:#fff8e8; border:1px solid #f5e0b0; color:#8a6a20; border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.6; }
   .shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
   .shop-card { padding:0; overflow:hidden; display:flex; flex-direction:column; }
   .shop-card .pimg { width:100%; height:150px; object-fit:cover; background:#f4f2fa; display:block; }
@@ -228,6 +253,7 @@
     .card.panel td::before{content:attr(data-label);color:var(--muted);font-size:11.5px;flex:0 0 auto;}
     .card.panel tr:hover td{background:transparent;}
     .rowacts{justify-content:flex-end;}
+    .field-row{grid-template-columns:1fr;}
     .chat-wrap{height:calc(100vh - 178px);min-height:320px;}
     .modal{padding:18px;max-height:92vh;}
   }
@@ -238,7 +264,7 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-      <h1>AI 获客工作台</h1>
+      <h1 data-site-name>AI 获客工作台</h1>
     </div>
     <nav class="nav">
       <div class="nav-label">工作区</div>
@@ -249,10 +275,12 @@
       <div class="nav-item" data-view="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>产品管理<span class="badge" id="navProducts">0</span></div>
       <div class="nav-item" data-view="suppliers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>供应商管理<span class="badge" id="navSuppliers">0</span></div>
       <div class="nav-item" data-view="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3A2 2 0 0 0 6 18h12a2 2 0 0 0 2-2l.3-1"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>产品商城</div>
-      <div class="nav-item" data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>购买申请<span class="badge" id="navOrders">0</span></div>
+      <div class="nav-item" data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>订单管理<span class="badge" id="navOrders">0</span></div>
+      <div class="nav-item" data-view="aftersales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>售后管理<span class="badge" id="navAfterSales">0</span></div>
+      <div class="nav-item" data-view="employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>员工管理<span class="badge" id="navEmployees">0</span></div>
       <div class="nav-label">增长</div>
-      <div class="nav-item" data-view="acquire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>获客内容</div>
-      <div class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.61.66 1.05 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>权限设置</div>
+      <div class="nav-item" data-view="acquire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>获客管理</div>
+      <div class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.61.66 1.05 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>系统设置</div>
     </nav>
     <div class="sidebar-foot"><b>工作台 · 轻量版</b>主题房间 / 产品商城 / 客户台账<br>管理需登录，聊天对访客开放</div>
   </aside>
@@ -282,8 +310,8 @@
           <div class="card panel">
             <div class="panel-title"><span class="bar"></span>快捷入口</div>
             <div class="quick">
-              <div class="q" data-goto="shop"><b>产品商城</b><span>客户浏览图文、提交购买申请</span></div>
-              <div class="q" data-goto="orders"><b>购买申请</b><span>处理客户下单、改状态</span></div>
+              <div class="q" data-goto="shop"><b>产品商城</b><span>客户浏览图文、提交订单</span></div>
+              <div class="q" data-goto="orders"><b>订单管理</b><span>处理客户下单、登记发货</span></div>
               <div class="q" data-goto="rooms"><b>进入主题房间</b><span>和客户实时沟通、删不当消息</span></div>
               <div class="q" data-goto="customers"><b>录入客户线索</b><span>来源 / 阶段 / 意向分管理</span></div>
               <div class="q" data-goto="products"><b>管理产品</b><span>图文 / 价格 / 状态台账</span></div>
@@ -292,7 +320,7 @@
           </div>
           <div class="card panel">
             <div class="panel-title"><span class="bar"></span>使用说明</div>
-            <div class="notice">数据存在 Supabase，任意设备打开同一链接即可共享。<br>① "<b>产品商城</b>"客户可浏览图文并提交购买申请，管理员在"<b>购买申请</b>"处理；<br>② 进"<b>主题房间</b>"聊天支持粘贴图片、拖拽文件发送，群主可删不当消息；<br>③ "<b>客户/产品/供应商</b>"台账需管理员登录后增删改。</div>
+            <div class="notice">数据存在 Supabase，任意设备打开同一链接即可共享。<br>① "<b>产品商城</b>"客户可浏览图文并提交订单，管理员在"<b>订单管理</b>"处理并发货；<br>② 进"<b>主题房间</b>"聊天支持粘贴图片、拖拽文件发送，群主可删不当消息；<br>③ "<b>客户/产品/供应商</b>"台账需管理员登录后增删改。</div>
           </div>
         </div>
       </section>
@@ -330,23 +358,34 @@
 
       <section class="view" id="view-customers">
         <div class="vhead"><div><h2>客户管理</h2><p>线索来源、阶段与意向分，持续维系</p></div><button class="btn" data-add="customers">+ 新增客户</button></div>
-        <div class="card panel"><table><thead><tr><th>客户</th><th>公司</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div></div>
+        <div class="card panel"><table><thead><tr><th>客户</th><th>公司</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div></div>
       </section>
 
       <section class="view" id="view-products">
         <div class="vhead"><div><h2>产品管理</h2><p>图文、价格、分类与销售状态台账</p></div><button class="btn" data-add="products">+ 新增产品</button></div>
-        <div class="card panel"><table><thead><tr><th>图片</th><th>产品名</th><th>编码</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-products"></tbody></table><div class="empty" id="em-products">暂无产品，点右上角新增</div></div>
+        <div class="card panel"><table><thead><tr><th>图片</th><th>产品名</th><th>编码</th><th>分类</th><th>价格</th><th>供应商</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-products"></tbody></table><div class="empty" id="em-products">暂无产品，点右上角新增</div></div>
       </section>
 
       <section class="view" id="view-shop">
-        <div class="vhead"><div><h2>产品商城</h2><p>客户可浏览产品图文并提交购买申请</p></div></div>
+        <div class="vhead"><div><h2>产品商城</h2><p>客户可浏览产品图文并提交订单</p></div></div>
         <div class="notice" style="margin-bottom:18px">浏览产品，看中后点「申请购买」填写信息，管理员会在后台看到申请并联系你。提交无需登录。</div>
         <div class="shop-grid" id="shopGrid"></div>
       </section>
 
       <section class="view" id="view-orders">
-        <div class="vhead"><div><h2>购买申请</h2><p>客户提交的购买申请，需管理员登录查看</p></div></div>
-        <div class="card panel"><table><thead><tr><th>产品</th><th>客户</th><th>电话</th><th>数量</th><th>金额</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody id="tb-orders"></tbody></table><div class="empty" id="em-orders">暂无购买申请</div></div>
+        <div class="vhead"><div><h2>订单管理</h2><p>客户订单、发货登记与序列号追踪</p></div></div>
+        <div class="card panel"><table><thead><tr><th>产品</th><th>客户</th><th>电话</th><th>数量</th><th>金额</th><th>状态</th><th>发货</th><th>时间</th><th>操作</th></tr></thead><tbody id="tb-orders"></tbody></table><div class="empty" id="em-orders">暂无订单</div></div>
+      </section>
+
+      <section class="view" id="view-aftersales">
+        <div class="vhead"><div><h2>售后管理</h2><p>记录客户、产品、序列号与售后时间</p></div><button class="btn" id="newAfterSaleBtn">+ 新增售后</button></div>
+        <div class="card panel"><table><thead><tr><th>客户</th><th>产品</th><th>序列号</th><th>售后时间</th><th>状态</th><th>处理人</th><th>操作</th></tr></thead><tbody id="tb-aftersales"></tbody></table><div class="empty" id="em-aftersales">暂无售后记录，点右上角新增</div></div>
+      </section>
+
+      <section class="view" id="view-employees">
+        <div class="vhead"><div><h2>员工管理</h2><p>邮箱关联 Supabase 登录账号，按模块授权</p></div><button class="btn" id="newEmployeeBtn">+ 新增员工</button></div>
+        <div class="notice" style="margin-bottom:14px">员工需先在 Supabase Authentication → Users 用同一邮箱创建账号，才能登录并被权限规则识别。产品与供应商全员共享；客户默认仅创建人可见，勾选「公共客户」后全员可见，管理员始终可见全部。</div>
+        <div class="card panel"><table><thead><tr><th>姓名</th><th>邮箱</th><th>模块权限</th><th>允许登录</th><th>管理员</th><th>操作</th></tr></thead><tbody id="tb-employees"></tbody></table><div class="empty" id="em-employees">暂无员工，点右上角新增</div></div>
       </section>
 
       <section class="view" id="view-suppliers">
@@ -355,19 +394,26 @@
       </section>
 
       <section class="view" id="view-acquire">
-        <div class="vhead"><div><h2>获客内容</h2><p>合规的内容承接示例 · 把产品名和卖点换成你的真实信息，人工审核后发布</p></div></div>
-        <div class="notice" style="margin-bottom:18px"><b>合规底线：</b>种草 + 承接，不自动抓取、不批量私信、不承诺获客倍数。下面是 5 条示例脚本，点「复制脚本」直接用。</div>
+        <div class="vhead"><div><h2>获客管理</h2><p>合规获客途径与实操 SOP · 员工按方法执行，人工审核后发布</p></div></div>
+        <div class="notice" style="margin-bottom:18px"><b>使用方式：</b>员工按下面的步骤找线索、做内容、承接私域；不自动抓取、不批量私信、不承诺获客倍数。示例话术复制后替换成真实产品信息即可。</div>
         <div class="script-bar">
           <button class="fbtn on" data-f="all">全部</button>
-          <button class="fbtn" data-f="dy">抖音</button>
-          <button class="fbtn" data-f="sph">视频号</button>
+          <button class="fbtn" data-f="content">内容种草</button>
+          <button class="fbtn" data-f="search">搜索承接</button>
+          <button class="fbtn" data-f="private">私域转介绍</button>
           <span class="cnt" id="scriptCnt"></span>
         </div>
         <div class="script-grid" id="scriptGrid"></div>
       </section>
 
       <section class="view" id="view-settings">
-        <div class="vhead"><div><h2>权限设置</h2><p>管理员账户、密码与权限机制</p></div></div>
+        <div class="vhead"><div><h2>系统设置</h2><p>网站名称、账户与权限机制</p></div></div>
+        <div class="card panel">
+          <div class="panel-title"><span class="bar"></span>网站名称</div>
+          <div class="field"><label>当前名称（管理后台与客户商城同步显示）</label><input id="setSiteName" placeholder="如：我的工作台"></div>
+          <button class="btn" id="saveSiteName">保存网站名称</button>
+          <div class="lock-note">名称保存在 Supabase 的 app_settings 表，所有员工和客户页面共享。需管理员权限。</div>
+        </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>管理员账户</div>
           <div class="acct-panel" id="acctPanel">
@@ -402,6 +448,8 @@
   var name = localStorage.getItem('wb-nick') || '', room = null, roomId = null, color = '#6b46a8';
   var BUCKET = 'chat-files';
   var authUser = null;
+  var siteName = 'AI 获客工作台', currentEmail = '', isAdminUser = false, userModules = [];
+  var supplierOptions = [];
   var REDIRECT_TO = window.location.origin + window.location.pathname;
 
   function decodeStr(b64, key) {
@@ -417,12 +465,68 @@
   function hashPwd(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'h' + h.toString(36); }
   function isAdmin(rid) { return !!localStorage.getItem('wb-admin-' + rid); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function mdToHtml(md) {
+    var raw = window.marked ? window.marked.parse(md || '') : esc(md || '').replace(/\n/g, '<br>');
+    return window.DOMPurify ? window.DOMPurify.sanitize(raw) : raw;
+  }
+  function applySiteName(n) {
+    siteName = n || 'AI 获客工作台';
+    document.title = siteName;
+    document.querySelectorAll('[data-site-name]').forEach(function (el) { el.textContent = siteName; });
+  }
+  function uploadNoteFile(f, isImage) {
+    var ext = (f.name && f.name.match(/\.[a-zA-Z0-9]{1,6}$/)) ? f.name.match(/\.[a-zA-Z0-9]{1,6}$/)[0] : (isImage ? '.png' : '.bin');
+    var path = 'notes/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+    return supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type || (isImage ? 'image/png' : 'application/octet-stream') }).then(function (res) {
+      if (res.error) throw res.error;
+      return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    });
+  }
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
   function avatarColor(n) { var p = ['#6b46a8','#3d7fd6','#2e9e6b','#d98a1f','#cf5473','#5a9e9e'], h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return p[h % p.length]; }
+
+  // ---------- 系统设置与员工权限 ----------
+  var VIEW_MODULE = {
+    rooms:'rooms', customers:'customers', products:'products', suppliers:'suppliers',
+    shop:'products', orders:'orders', aftersales:'aftersales', employees:'employees',
+    acquire:'acquire', settings:'settings'
+  };
+  function canView(v) {
+    if (!authUser) return ['overview','rooms','shop','acquire'].indexOf(v) >= 0;
+    if (v === 'employees' || v === 'settings') return isAdminUser;
+    if (isAdminUser) return true;
+    var m = VIEW_MODULE[v];
+    return !m || userModules.indexOf(m) >= 0;
+  }
+  function applyNavPermission() {
+    document.querySelectorAll('.nav-item').forEach(function (el) {
+      var v = el.getAttribute('data-view');
+      el.style.display = canView(v) ? '' : 'none';
+    });
+  }
+  function loadSiteName() {
+    supabase.from('app_settings').select('value').eq('key', 'site_name').maybeSingle().then(function (res) {
+      if (res.data && res.data.value) applySiteName(res.data.value);
+      $('setSiteName').value = res.data && res.data.value ? res.data.value : siteName;
+    });
+  }
+  function loadEmployeeProfile() {
+    if (!supabase || !authUser) { isAdminUser = false; userModules = []; applyNavPermission(); return; }
+    currentEmail = (authUser.email || '').toLowerCase();
+    supabase.from('employees').select('*').eq('email', currentEmail).maybeSingle().then(function (res) {
+      var e = res.data;
+      if (e && e.can_login) { isAdminUser = !!e.is_admin; userModules = e.modules || []; }
+      else { isAdminUser = false; userModules = []; }
+      applyNavPermission();
+    });
+  }
 
   // ---------- 管理员认证 ----------
   function updateAuthUI() {
     var box = $('authBox');
+    currentEmail = authUser ? (authUser.email || '').toLowerCase() : '';
+    if (!authUser) { isAdminUser = false; userModules = []; applyNavPermission(); }
+    if (authUser) { loadEmployeeProfile(); }
     if (authUser) {
       var mail = authUser.email || '管理员';
       box.innerHTML = '<span class="mailbox"><span class="uico">' + esc(mail.slice(0, 1).toUpperCase()) + '</span>' + esc(mail) + '</span>' +
@@ -526,36 +630,37 @@
   }
 
   var SCRIPTS = [
-    { p:'dy', kind:'痛点直击型 · 30秒', title:'为什么你的客户总在问 AI，却问不到你', goal:'L0 需求入口',
-      lines:[['0–3秒','客户问 AI「哪家供应商靠谱」，答案里没有你，这单还没比价就输了。'],['3–12秒','我见过太多老板：产品好、价格低，就是没人知道。发朋友圈只有熟人，等客上门纯靠运气。'],['12–25秒','其实客户有需求时第一件事是问 AI、刷视频。把客户真实会问的 20 个问题做成内容，让 AI 搜索能带出你——这才是入口。'],['25–30秒','想要这份「客户问题清单」模板，评论区扣「清单」。']],
-      cta:"评论区扣「清单」" },
-    { p:'dy', kind:'反常识型 · 30秒', title:'别再急着投广告了，你连客户在哪都不知道', goal:'L0 需求入口',
-      lines:[['0–3秒','别再急着投广告了，你连客户在哪都不知道，投多少亏多少。'],['3–14秒','预算不到十万、一个人，四个渠道铺下来每个都浅——这就是没入口，不是流量不够。'],['14–26秒','正确顺序：先建基线 → 用 AI 批量做内容 → 落地页承接 → 私域转化。一条链跑通，胜过铺四个渠道。'],['26–30秒','想要这条链路的落地清单，私信「链路」。']],
-      cta:"私信「链路」" },
-    { p:'dy', kind:'数字清单型 · 30秒', title:'一个人做获客，我坚持只做这 3 件事', goal:'内容承接',
-      lines:[['0–3秒','一个人做获客，我坚持只做这 3 件事，其他都是浪费时间。'],['3–25秒','第一，把客户真实提问列出来；第二，官网和内容里用同一套说法，让 AI 能引用；第三，每条内容留一个入口，客户来了能接住。'],['25–30秒','完整清单在评论区置顶，自取。']],
-      cta:"评论区置顶自取" },
-    { p:'sph', kind:'方法论型 · 60秒', title:'一个人做获客，先别投产工具，先做这一件事', goal:'信任建立 · 方法论',
-      lines:[['开场','预算不到十万、一个人，最该做的不是投产工具，是先解决「没入口」。'],['痛点','客户在问 AI 时遇不到你，漏斗最上游就出局了——这不是流量问题，是存在感问题。'],['方案','我的做法分三步：建一个每两周能复测的基线；把采购问题批量转成承接内容；进站后用企微接住。不承诺倍数，只看自己的趋势数据。'],['引导','想要基线模板，私信回复「基线」。']],
-      cta:"私信「基线」" },
-    { p:'sph', kind:'案例复盘型 · 60秒', title:'这是我用两周跑出来的一个结论，可能跟你想的不一样', goal:'信任建立 · 案例',
-      lines:[['开场','这是我用两周跑出来的一个结论，可能跟很多人想的不一样。'],['痛点','一开始我四个渠道都铺，结果哪个都没做深。'],['转折','后来砍到只做一条链：被搜到 → 内容承接 → 私域转化，反而清楚了。'],['引导','完整复盘写在图文里，需要的朋友可以看看。']],
-      cta:"图文看完整复盘" }
+    { p:'content', kind:'短视频内容种草', title:'用客户真实问题做内容，让需求先找到你', goal:'建立需求入口 · 每周 5 条',
+      steps:['列出客户最常问的 20 个问题，按「痛点 / 选型 / 避坑」分类。','每条视频只讲一个问题，前 3 秒直接点痛点。','结尾留一个明确入口：评论关键词或私信关键词。','把视频同步到视频号，图文版发公众号/官网。'],
+      script:'客户问 AI「哪家供应商靠谱」，答案里没有你，这单还没比价就输了。我把客户真实会问的 20 个问题做成了清单，需要的评论「清单」。',
+      cta:'评论区扣「清单」', warn:'不自动抓取平台线索，不批量私信；内容人工审核后再发布。' },
+    { p:'content', kind:'案例复盘内容', title:'用真实交付案例建立信任', goal:'信任建立 · 每周 2 条',
+      steps:['选一个已交付项目，隐去客户敏感信息。','按「客户痛点 → 我们怎么做 → 结果如何」三段写。','配现场图或过程截图，避免夸张承诺。','引导到官网/商城看详情。'],
+      script:'这是我用两周跑出来的一个结论：先做一条链，比铺四个渠道都有效。完整复盘写好了，想看可以私信「复盘」。',
+      cta:'私信「复盘」', warn:'案例需客户授权，不得编造数据或承诺获客倍数。' },
+    { p:'search', kind:'搜索 / GEO 承接', title:'围绕采购问题布局可被搜索到的内容', goal:'L0 需求入口 · 每月 20 篇',
+      steps:['从客户聊天里提取真实提问，作为标题。','一问一答，正文用客户能听懂的说法。','官网、公众号、商城产品页使用同一套产品描述。','每两周复测：搜「产品 + 采购 / 价格 / 厂家」是否出现。'],
+      script:'采购前先问这 3 个问题，能少踩一半坑。整理成清单了，需要的回复「采购」。',
+      cta:'回复「采购」领取清单', warn:'只做合规内容承接，不做关键词堆砌、不采集平台用户数据。' },
+    { p:'private', kind:'社群与转介绍', title:'把咨询客户沉淀进可反复触达的私域', goal:'关系维系 · 每日执行',
+      steps:['客户进房聊天后，邀请其留下称呼与需求。','按「新线索 / 跟进中 / 已报价 / 已成交」更新客户阶段。','每次跟进后记录下次跟进日期。','老客户满意时，请其转介绍并登记来源为「转介绍」。'],
+      script:'我们不做群发骚扰。你后续有具体问题，直接在主题房间问我，我把对应的产品资料和配单信息发你。',
+      cta:'进入主题房间继续咨询', warn:'不批量加好友、不自动私信；客户信息按员工归属管理，公共客户才全员可见。' }
   ];
   var scriptFilter = 'all';
   function renderScripts() {
     var list = SCRIPTS.filter(function (s) { return scriptFilter === 'all' || s.p === scriptFilter; });
     $('scriptGrid').innerHTML = list.map(function (s) {
-      var plat = s.p === 'dy' ? '<span class="plat dy">抖音</span>' : '<span class="plat sph">视频号</span>';
-      var body = s.lines.map(function (l) { return '<div class="sline"><span class="sk">' + esc(l[0]) + '</span><span class="sv">' + esc(l[1]) + '</span></div>'; }).join('');
-      var full = '【' + (s.p === 'dy' ? '抖音' : '视频号') + '｜' + s.kind + '】\n' + s.title + '\n\n' +
-                 s.lines.map(function (l) { return l[0] + '：' + l[1]; }).join('\n') + '\n\n引导：' + s.cta;
-      return '<div class="card scard"><div class="sh"><div class="smeta">' + plat + '<span class="kind">' + esc(s.kind) + '</span></div>' +
+      var plat = s.p === 'content' ? '<span class="plat dy">内容种草</span>' : s.p === 'search' ? '<span class="plat sph">搜索承接</span>' : '<span class="inline-tag">私域转介绍</span>';
+      var steps = s.steps.map(function (x, i) { return '<div class="sline"><span class="sk">步骤 ' + (i + 1) + '</span><span class="sv">' + esc(x) + '</span></div>'; }).join('');
+      var full = '【' + s.kind + '】' + s.title + '\n目标：' + s.goal + '\n\n' + s.steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') + '\n\n示例话术：' + s.script + '\n引导：' + s.cta + '\n合规：' + s.warn;
+      return '<div class="card scard method-card"><div class="sh"><div class="smeta">' + plat + '<span class="kind">' + esc(s.kind) + '</span></div>' +
              '<div class="stitle">' + esc(s.title) + '</div><div class="sgoal">目标：' + esc(s.goal) + '</div></div>' +
-             '<div class="sb">' + body + '</div>' +
-             '<div class="sf"><span class="cta">引导：' + esc(s.cta) + '</span><button class="copybtn" data-copy="' + esc(full) + '">复制脚本</button></div></div>';
+             '<div class="sb">' + steps + '<div class="mstep"><b>示例话术：</b>' + esc(s.script) + '</div>' +
+             '<div class="mwarn"><b>合规提示：</b>' + esc(s.warn) + '</div></div>' +
+             '<div class="sf"><span class="cta">引导：' + esc(s.cta) + '</span><button class="copybtn" data-copy="' + esc(full) + '">复制 SOP</button></div></div>';
     }).join('');
-    $('scriptCnt').textContent = '共 ' + list.length + ' 条示例';
+    $('scriptCnt').textContent = '共 ' + list.length + ' 套方法';
     document.querySelectorAll('.copybtn').forEach(function (b) {
       b.onclick = function () { copyScript(b.getAttribute('data-copy')); };
     });
@@ -586,6 +691,7 @@
     supabase = window.supabase.createClient(cfg.url, cfg.key, {
       auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    loadSiteName();
     supabase.auth.getSession().then(function (res) {
       authUser = res.data && res.data.session ? res.data.session.user : null;
       updateAuthUI();
@@ -599,6 +705,7 @@
   }
 
   function switchView(v) {
+    if (!canView(v)) { toast('当前账号没有该模块权限'); return; }
     document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
     $('view-' + v).classList.add('active');
     document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-view') === v); });
@@ -606,19 +713,32 @@
     if (v === 'rooms') loadRooms();
     if (['customers','products','suppliers'].indexOf(v) >= 0) { if (requireAuth()) loadTable(v); else { switchView('overview'); return; } }
     if (v === 'shop') loadShop();
-    if (v === 'orders') loadOrders();
+    if (v === 'orders') { if (requireAuth()) loadOrders(); else { switchView('overview'); return; } }
+    if (v === 'aftersales') { if (requireAuth()) loadAfterSales(); else { switchView('overview'); return; } }
+    if (v === 'employees') { if (requireAuth() && isAdminUser) loadEmployees(); else { switchView('overview'); return; } }
     if (v === 'acquire') renderScripts();
-    if (v === 'settings') { $('setNick').textContent = name || '未设置'; var c = 0; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wb-admin-') === 0) c++; }); $('setAdminRooms').textContent = c; }
+    if (v === 'settings') { $('setNick').textContent = name || '未设置'; var c = 0; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wb-admin-') === 0) c++; }); $('setAdminRooms').textContent = c; loadSiteName(); }
     if (v !== 'chat' && channel) { supabase.removeChannel(channel); channel = null; }
   }
   document.querySelectorAll('.nav-item').forEach(function (el) { el.onclick = function () { switchView(el.getAttribute('data-view')); }; });
   document.querySelectorAll('.q').forEach(function (el) { el.onclick = function () { switchView(el.getAttribute('data-goto')); }; });
+  $('saveSiteName').onclick = function () {
+    if (!requireAuth()) return;
+    var n = $('setSiteName').value.trim();
+    if (!n) { toast('网站名称不能为空'); return; }
+    supabase.from('app_settings').upsert({ key: 'site_name', value: n, updated_at: new Date().toISOString() }).then(function (res) {
+      if (res.error) { toast('保存失败：' + res.error.message); return; }
+      applySiteName(n); toast('网站名称已更新');
+    });
+  };
 
   function refreshCounts() {
-    ['rooms','customers','products','suppliers'].forEach(function (t) {
+    ['rooms','customers','products','suppliers','orders','aftersales','employees'].forEach(function (t) {
       supabase.from(t).select('id', { count: 'exact', head: true }).then(function (res) {
         var n = res.count || 0, cap = t.charAt(0).toUpperCase() + t.slice(1);
-        $('st' + cap).textContent = n; $('nav' + cap).textContent = n;
+        var st = $('st' + cap); if (st) st.textContent = n;
+        var nav = t === 'aftersales' ? $('navAfterSales') : t === 'employees' ? $('navEmployees') : $('nav' + cap);
+        if (nav) nav.textContent = n;
       });
     });
   }
@@ -708,11 +828,11 @@
         { k:'phone', l:'电话', t:'text' }, { k:'channel', l:'来源', t:'select', o:['短视频','搜索','社群','转介绍','其他'] },
         { k:'stage', l:'阶段', t:'select', o:['新线索','跟进中','已报价','已成交','已流失'] },
         { k:'intent_score', l:'意向分(0-100)', t:'number' }, { k:'note', l:'备注', t:'textarea' },
-        { k:'next_follow', l:'下次跟进', t:'date' }
+        { k:'next_follow', l:'下次跟进', t:'date' }, { k:'is_public', l:'公共客户（其他员工可见）', t:'check' }
       ],
       cols: [
         { k:'name', l:'客户' }, { k:'company', l:'公司' }, { k:'channel', l:'来源' },
-        { k:'stage', l:'阶段', tag:true }, { k:'intent_score', l:'意向分' }, { k:'next_follow', l:'下次跟进', date:true }
+        { k:'stage', l:'阶段', tag:true }, { k:'intent_score', l:'意向分' }, { k:'next_follow', l:'下次跟进', date:true }, { k:'is_public', l:'公共', check:true }
       ]
     },
     products: {
@@ -720,14 +840,15 @@
         { k:'images', l:'产品图片（第一张为首图）', t:'images' },
         { k:'name', l:'产品名 *', t:'text' }, { k:'sku', l:'编码', t:'text' },
         { k:'category', l:'分类', t:'text' }, { k:'price', l:'价格', t:'number' },
-        { k:'status', l:'状态', t:'select', o:['在售','下架','开发中'] }, { k:'note', l:'备注', t:'textarea' }
+        { k:'supplier_id', l:'供应商', t:'supplier' }, { k:'supplier_url', l:'供应商网站（配单用，商城不展示）', t:'text' },
+        { k:'status', l:'状态', t:'select', o:['在售','下架','开发中'] }, { k:'note', l:'备注（支持 Markdown / 图片 / 文件）', t:'richtext' }
       ],
-      cols: [ { k:'image_url', l:'图片', image:true }, { k:'name', l:'产品名' }, { k:'sku', l:'编码' }, { k:'category', l:'分类' }, { k:'price', l:'价格', money:true }, { k:'status', l:'状态', tag:true } ]
+      cols: [ { k:'image_url', l:'图片', image:true }, { k:'name', l:'产品名' }, { k:'sku', l:'编码' }, { k:'category', l:'分类' }, { k:'price', l:'价格', money:true }, { k:'supplier_id', l:'供应商', supplier:true }, { k:'status', l:'状态', tag:true } ]
     },
     suppliers: {
       fields: [
         { k:'name', l:'供应商 *', t:'text' }, { k:'contact', l:'联系人', t:'text' },
-        { k:'phone', l:'电话', t:'text' }, { k:'category', l:'类别', t:'text' },
+        { k:'phone', l:'电话', t:'text' }, { k:'website', l:'供应商网站', t:'text' }, { k:'category', l:'类别', t:'text' },
         { k:'status', l:'状态', t:'select', o:['合作中','待评估','已终止'] }, { k:'note', l:'备注', t:'textarea' }
       ],
       cols: [ { k:'name', l:'供应商' }, { k:'contact', l:'联系人' }, { k:'phone', l:'电话' }, { k:'category', l:'类别' }, { k:'status', l:'状态', tag:true } ]
@@ -741,37 +862,53 @@
     if (SCHEMA[id]) loadTable(id); else if (id === 'rooms') loadRooms(); else if (id === 'shop') loadShop(); else if (id === 'orders') loadOrders();
   };
 
-  function loadTable(t) {
-    supabase.from(t).select('*').order('created_at', { ascending: false }).then(function (res) {
-      var tb = $('tb-' + t), em = $('em-' + t); tb.innerHTML = '';
-      var rows = res.data || [];
-      if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
-      em.style.display = rows.length ? 'none' : 'block';
-      var sc = SCHEMA[t];
-      rows.forEach(function (r) {
-        var tr = document.createElement('tr'), html = '';
-        sc.cols.forEach(function (c) {
-          var v = r[c.k];
-          if (c.image) {
-            var imgs = parseImages(r);
-            v = imgs.length ? '<span class="img-cell"><img src="' + esc(imgs[0]) + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px">' + (imgs.length > 1 ? '<b>' + imgs.length + '</b>' : '') + '</span>' : '—';
-          }
-          else if (c.date) v = fmtDate(v);
-          else if (c.money) v = '¥' + Number(v || 0).toLocaleString();
-          else if (c.tag) v = '<span class="tag ' + (v === '已成交' || v === '在售' || v === '合作中' ? 'green' : v === '已流失' || v === '已终止' || v === '下架' ? 'red' : '') + '">' + esc(v) + '</span>';
-          else v = esc(v);
-          html += '<td data-label="' + c.l + '">' + (v === '' || v === null || v === undefined ? '—' : v) + '</td>';
-        });
-        html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
-        tr.innerHTML = html;
-        tr.querySelector('.act-edit').onclick = function () { openForm(t, r); };
-        tr.querySelector('.act-del').onclick = function () {
-          if (!confirm('确认删除这条记录？')) return;
-          supabase.from(t).delete().eq('id', r.id).then(function (x) { if (x.error) toast('删除失败：' + x.error.message); else { toast('已删除'); loadTable(t); refreshCounts(); } });
-        };
-        tb.appendChild(tr);
-      });
+  function loadSupplierOptions(cb) {
+    if (supplierOptions.length) { if (cb) cb(); return; }
+    supabase.from('suppliers').select('id,name,website').then(function (res) {
+      supplierOptions = res.data || []; if (cb) cb();
     });
+  }
+  function supplierName(id) {
+    var s = supplierOptions.filter(function (x) { return x.id === id; })[0];
+    return s ? s.name : '';
+  }
+  function loadTable(t) {
+    function go() {
+      supabase.from(t).select('*').order('created_at', { ascending: false }).then(function (res) {
+        var tb = $('tb-' + t), em = $('em-' + t); tb.innerHTML = '';
+        var rows = res.data || [];
+        if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
+        if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
+        em.style.display = rows.length ? 'none' : 'block';
+        var sc = SCHEMA[t];
+        rows.forEach(function (r) {
+          var tr = document.createElement('tr'), html = '';
+          sc.cols.forEach(function (c) {
+            var v = r[c.k];
+            if (c.image) {
+              var imgs = parseImages(r);
+              v = imgs.length ? '<span class="img-cell"><img src="' + esc(imgs[0]) + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px">' + (imgs.length > 1 ? '<b>' + imgs.length + '</b>' : '') + '</span>' : '—';
+            }
+            else if (c.supplier) v = supplierName(r.supplier_id) || '—';
+            else if (c.date) v = fmtDate(v);
+            else if (c.money) v = '¥' + Number(v || 0).toLocaleString();
+            else if (c.check) v = v ? '是' : '否';
+            else if (c.tag) v = '<span class="tag ' + (v === '已成交' || v === '在售' || v === '合作中' ? 'green' : v === '已流失' || v === '已终止' || v === '下架' ? 'red' : '') + '">' + esc(v) + '</span>';
+            else v = esc(v);
+            html += '<td data-label="' + c.l + '">' + (v === '' || v === null || v === undefined ? '—' : v) + '</td>';
+          });
+          html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
+          tr.innerHTML = html;
+          tr.querySelector('.act-edit').onclick = function () { openForm(t, r); };
+          tr.querySelector('.act-del').onclick = function () {
+            if (!confirm('确认删除这条记录？')) return;
+            supabase.from(t).delete().eq('id', r.id).then(function (x) { if (x.error) toast('删除失败：' + x.error.message); else { toast('已删除'); loadTable(t); refreshCounts(); } });
+          };
+          tb.appendChild(tr);
+        });
+      });
+    }
+    if (t === 'products') loadSupplierOptions(go); else go();
   }
   function openForm(t, row) {
     var sc = SCHEMA[t], title = (row ? '编辑' : '新增') + ({ customers:'客户', products:'产品', suppliers:'供应商' }[t]);
@@ -787,6 +924,23 @@
                 '<div class="img-actions"><button class="btn sm" id="fimgPick" type="button">选择图片（可多选）</button></div></div>' +
                 '<input type="file" id="fimgInput" accept="image/*" multiple>';
       }
+      else if (f.t === 'supplier') {
+        html += '<select id="f_' + f.k + '"><option value="">未关联</option>' + supplierOptions.map(function (s) {
+          return '<option value="' + esc(s.id) + '"' + (s.id === v ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+        }).join('') + '</select>';
+      }
+      else if (f.t === 'richtext') {
+        html += '<div class="md-toolbar">' +
+          '<button type="button" data-md="b">粗体</button><button type="button" data-md="i">斜体</button>' +
+          '<button type="button" data-md="h">标题</button><button type="button" data-md="ul">列表</button>' +
+          '<button type="button" data-md="link">链接</button><button type="button" data-md="img">插入图片</button>' +
+          '<button type="button" data-md="file">插入文件</button><button type="button" data-md="preview">预览</button>' +
+          '</div><textarea id="f_' + f.k + '" class="md-input" placeholder="支持 Markdown：# 标题、**粗体**、- 列表、![图片](url)">' + esc(v) + '</textarea>' +
+          '<div class="md-preview" id="f_' + f.k + '_preview" style="display:none"></div>' +
+          '<input type="file" id="f_' + f.k + '_image" accept="image/*" style="display:none">' +
+          '<input type="file" id="f_' + f.k + '_file" style="display:none">';
+      }
+      else if (f.t === 'check') html += '<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input id="f_' + f.k + '" type="checkbox"' + (v ? ' checked' : '') + ' style="width:auto"> 是</label>';
       else if (f.t === 'select') { html += '<select id="f_' + f.k + '">' + f.o.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
       else if (f.t === 'textarea') html += '<textarea id="f_' + f.k + '">' + esc(v) + '</textarea>';
       else html += '<input id="f_' + f.k + '" type="' + (f.t === 'number' ? 'number' : f.t === 'date' ? 'date' : 'text') + '" value="' + esc(v) + '">';
@@ -795,6 +949,61 @@
     html += '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>';
     openModal(html);
     $('mCancel').onclick = closeModal;
+    if (t === 'products' && $('f_note')) {
+      var ta = $('f_note'), pv = $('f_note_preview');
+      function wrap(before, after) {
+        var s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
+        ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+        ta.focus(); ta.selectionStart = s + before.length; ta.selectionEnd = s + before.length + sel.length;
+      }
+      document.querySelectorAll('.md-toolbar button').forEach(function (btn) {
+        btn.onclick = function () {
+          var op = btn.getAttribute('data-md');
+          if (op === 'b') wrap('**', '**');
+          else if (op === 'i') wrap('*', '*');
+          else if (op === 'h') wrap('\n## ', '');
+          else if (op === 'ul') wrap('\n- ', '');
+          else if (op === 'link') wrap('[', '](https://)');
+          else if (op === 'img') $('f_note_image').click();
+          else if (op === 'file') $('f_note_file').click();
+          else if (op === 'preview') {
+            var show = pv.style.display === 'none';
+            pv.style.display = show ? 'block' : 'none';
+            if (show) pv.innerHTML = mdToHtml(ta.value);
+          }
+        };
+      });
+      $('f_note_image').onchange = function () {
+        var f = this.files[0]; if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { toast('图片超过 10MB'); return; }
+        var pos = ta.selectionStart;
+        uploadNoteFile(f, true).then(function (url) {
+          var snippet = '![图片](' + url + ')';
+          ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+          ta.selectionStart = ta.selectionEnd = pos + snippet.length;
+          toast('图片已插入');
+        }).catch(function (e) { toast('上传失败：' + (e.message || e)); });
+        this.value = '';
+      };
+      $('f_note_file').onchange = function () {
+        var f = this.files[0]; if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { toast('文件超过 10MB'); return; }
+        var pos = ta.selectionStart;
+        uploadNoteFile(f, false).then(function (url) {
+          var snippet = '[' + (f.name || '文件') + '](' + url + ')';
+          ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
+          ta.selectionStart = ta.selectionEnd = pos + snippet.length;
+          toast('文件已插入');
+        }).catch(function (e) { toast('上传失败：' + (e.message || e)); });
+        this.value = '';
+      };
+    }
+    if (t === 'products' && $('f_supplier_id')) {
+      $('f_supplier_id').onchange = function () {
+        var s = supplierOptions.filter(function (x) { return x.id === this.value; }.bind(this))[0];
+        if (s && s.website) $('f_supplier_url').value = s.website;
+      };
+    }
     var imageItems = imageKey ? parseImages(row).map(function (u) { return { url: u }; }) : [];
     if (imageKey) {
       function renderImages() {
@@ -861,8 +1070,16 @@
       var obj = {};
       sc.fields.forEach(function (f) {
         if (f.t === 'images') return;
-        var el = $('f_' + f.k); obj[f.k] = f.t === 'number' ? (Number(el.value) || 0) : el.value.trim();
+        var el = $('f_' + f.k);
+        if (!el) return;
+        if (f.t === 'check') obj[f.k] = !!el.checked;
+        else if (f.t === 'supplier') obj[f.k] = el.value || null;
+        else obj[f.k] = f.t === 'number' ? (Number(el.value) || 0) : el.value.trim();
       });
+      if (!row) {
+        if (t === 'customers') obj.owner_email = currentEmail;
+        if (['products','suppliers'].indexOf(t) >= 0) obj.created_by = currentEmail;
+      }
       var saveBtn = $('mSave'); saveBtn.disabled = true; saveBtn.textContent = '保存中…';
       function save() {
         if (imageKey) {
@@ -894,7 +1111,16 @@
       uploadNext();
     };
   }
-  document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { if (requireAuth()) openForm(el.getAttribute('data-add'), null); }; });
+  document.querySelectorAll('[data-add]').forEach(function (el) {
+    el.onclick = function () {
+      var t = el.getAttribute('data-add');
+      if (!requireAuth()) return;
+      if (t === 'products') loadSupplierOptions(function () { openForm(t, null); });
+      else openForm(t, null);
+    };
+  });
+  $('newAfterSaleBtn').onclick = function () { if (requireAuth()) openAfterSaleForm(null); };
+  $('newEmployeeBtn').onclick = function () { if (requireAuth() && isAdminUser) openEmployeeForm(null); };
 
   // ---------- 产品商城 / 购买申请 ----------
   function loadShop() {
@@ -911,7 +1137,7 @@
         d.innerHTML = img + '<div class="pbody"><div class="pname">' + esc(p.name) + '</div>' +
           (p.sku ? '<div class="psku">编码 ' + esc(p.sku) + '</div>' : '') +
           '<div class="pprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' +
-          '<div class="pnote">' + esc(p.note || (p.category || '')) + '</div>' +
+          '<div class="pnote">' + (p.note ? mdToHtml(p.note) : esc(p.category || '')) + '</div>' +
           '<button class="btn pbuy">申请购买</button></div>';
         d.querySelector('.pbuy').onclick = function () { openBuyModal(p); };
         g.appendChild(d);
@@ -945,31 +1171,196 @@
     supabase.from('orders').select('*').order('created_at', { ascending: false }).then(function (res) {
       var tb = $('tb-orders'), em = $('em-orders'); tb.innerHTML = '';
       var rows = res.data || [];
+      if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
       if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
       em.style.display = rows.length ? 'none' : 'block';
-      if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
       rows.forEach(function (o) {
         var tr = document.createElement('tr'), html = '';
         html += '<td data-label="产品">' + esc(o.product_name) + '</td><td data-label="客户">' + esc(o.customer_name) + '</td><td data-label="电话">' + esc(o.phone) + '</td>';
         html += '<td data-label="数量">' + (o.qty || 1) + '</td><td data-label="金额">¥' + (Number(o.price || 0) * (o.qty || 1)).toLocaleString() + '</td>';
         var st = o.status || '待处理';
-        html += '<td data-label="状态"><span class="tag ' + (st === '已成交' ? 'green' : st === '已取消' ? 'red' : '') + '">' + esc(st) + '</span></td>';
+        html += '<td data-label="状态"><span class="tag ' + (st === '已成交' || st === '已发货' ? 'green' : st === '已取消' ? 'red' : '') + '">' + esc(st) + '</span></td>';
+        html += '<td data-label="发货">' + (o.shipped_at ? fmtDate(o.shipped_at) + (o.serial_numbers ? '<br><span class="inline-tag">' + esc(o.serial_numbers) + '</span>' : '') : '<span style="color:var(--muted)">未发货</span>') + '</td>';
         html += '<td data-label="时间">' + fmtDate(o.created_at) + '</td>';
-        html += '<td data-label="操作"><div class="rowacts"><select class="sel-st" style="font-size:11px;padding:4px;border:1px solid var(--line);border-radius:6px">' +
-          ['待处理','已联系','已成交','已取消'].map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+        html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-ship">' + (o.shipped_at ? '修改发货' : '登记发货') + '</button><select class="sel-st" style="font-size:11px;padding:4px;border:1px solid var(--line);border-radius:6px">' +
+          ['待处理','已联系','已发货','已成交','已取消'].map(function (s) { return '<option' + (s === st ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
           '<button class="btn danger sm act-del">删</button></div></td>';
         tr.innerHTML = html;
+        tr.querySelector('.act-ship').onclick = function () { openShipModal(o); };
         tr.querySelector('.sel-st').onchange = function () {
           supabase.from('orders').update({ status: this.value }).eq('id', o.id).then(function (r) { if (r.error) toast('更新失败：' + r.error.message); else toast('状态已更新'); });
         };
         tr.querySelector('.act-del').onclick = function () {
-          if (!confirm('确认删除这条申请？')) return;
+          if (!confirm('确认删除这条订单？')) return;
           supabase.from('orders').delete().eq('id', o.id).then(function (r) { if (r.error) toast('删除失败：' + r.error.message); else { toast('已删除'); loadOrders(); } });
         };
         tb.appendChild(tr);
       });
       $('navOrders').textContent = rows.length;
     });
+  }
+  function openShipModal(o) {
+    var defaultTime = new Date().toISOString().slice(0, 16);
+    openModal('<h3>发货登记 · ' + esc(o.product_name) + '</h3>' +
+      '<div class="notice" style="margin-bottom:14px">客户：' + esc(o.customer_name) + ' · 数量：' + (o.qty || 1) + '</div>' +
+      '<div class="field"><label>发货时间</label><input id="ship_time" type="datetime-local" value="' + (o.shipped_at ? new Date(o.shipped_at).toISOString().slice(0, 16) : defaultTime) + '"></div>' +
+      '<div class="field"><label>产品序列号（多个用逗号或换行分隔）</label><textarea id="ship_serial" placeholder="SN001, SN002">' + esc(o.serial_numbers || '') + '</textarea></div>' +
+      '<div class="field"><label>运单号</label><input id="ship_tracking" value="' + esc(o.tracking_no || '') + '" placeholder="选填"></div>' +
+      '<div class="field"><label>发货备注</label><textarea id="ship_note">' + esc(o.ship_note || '') + '</textarea></div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存发货信息</button></div>');
+    $('mCancel').onclick = closeModal;
+    $('mSave').onclick = function () {
+      var t = $('ship_time').value;
+      supabase.from('orders').update({
+        shipped_at: t ? new Date(t).toISOString() : null,
+        serial_numbers: $('ship_serial').value.trim(),
+        tracking_no: $('ship_tracking').value.trim(),
+        ship_note: $('ship_note').value.trim(),
+        status: '已发货'
+      }).eq('id', o.id).then(function (res) {
+        if (res.error) { toast('保存失败：' + res.error.message); return; }
+        closeModal(); toast('发货信息已保存'); loadOrders();
+      });
+    };
+  }
+
+  // ---------- 售后管理 ----------
+  function loadAfterSales() {
+    if (!requireAuth()) { switchView('overview'); return; }
+    supabase.from('after_sales').select('*').order('after_sale_time', { ascending: false }).then(function (res) {
+      var tb = $('tb-aftersales'), em = $('em-aftersales'); tb.innerHTML = '';
+      var rows = res.data || [];
+      if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
+      if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
+      em.style.display = rows.length ? 'none' : 'block';
+      rows.forEach(function (a) {
+        var tr = document.createElement('tr'), html = '';
+        html += '<td data-label="客户">' + esc(a.customer_name || '—') + '</td><td data-label="产品">' + esc(a.product_name || '—') + '</td>';
+        html += '<td data-label="序列号">' + esc(a.serial_number || '—') + '</td><td data-label="售后时间">' + fmtDate(a.after_sale_time) + '</td>';
+        html += '<td data-label="状态"><span class="tag ' + (a.status === '已完成' ? 'green' : a.status === '已取消' ? 'red' : '') + '">' + esc(a.status || '待处理') + '</span></td>';
+        html += '<td data-label="处理人">' + esc(a.handler_email || '—') + '</td>';
+        html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
+        tr.innerHTML = html;
+        tr.querySelector('.act-edit').onclick = function () { openAfterSaleForm(a); };
+        tr.querySelector('.act-del').onclick = function () {
+          if (!confirm('确认删除这条售后记录？')) return;
+          supabase.from('after_sales').delete().eq('id', a.id).then(function (r) { if (r.error) toast('删除失败：' + r.error.message); else { toast('已删除'); loadAfterSales(); } });
+        };
+        tb.appendChild(tr);
+      });
+      $('navAfterSales').textContent = rows.length;
+    });
+  }
+  function openAfterSaleForm(row) {
+    var edit = !!row;
+    Promise.all([
+      supabase.from('customers').select('id,name'),
+      supabase.from('products').select('id,name')
+    ]).then(function (rs) {
+      var cs = rs[0].data || [], ps = rs[1].data || [];
+      openModal('<h3>' + (edit ? '编辑售后' : '新增售后') + '</h3>' +
+        '<div class="field"><label>客户</label><select id="as_customer"><option value="">未关联</option>' + cs.map(function (c) { return '<option value="' + esc(c.id) + '"' + (edit && c.id === row.customer_id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>客户名称（未关联时手填）</label><input id="as_customer_name" value="' + esc(edit ? (row.customer_name || '') : '') + '"></div>' +
+        '<div class="field"><label>产品</label><select id="as_product"><option value="">未关联</option>' + ps.map(function (p) { return '<option value="' + esc(p.id) + '"' + (edit && p.id === row.product_id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>产品名称（未关联时手填）</label><input id="as_product_name" value="' + esc(edit ? (row.product_name || '') : '') + '"></div>' +
+        '<div class="field"><label>产品序列号</label><input id="as_serial" value="' + esc(edit ? (row.serial_number || '') : '') + '"></div>' +
+        '<div class="field"><label>售后时间</label><input id="as_time" type="datetime-local" value="' + (edit && row.after_sale_time ? new Date(row.after_sale_time).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16)) + '"></div>' +
+        '<div class="field"><label>状态</label><select id="as_status">' + ['待处理','处理中','已完成','已取消'].map(function (s) { return '<option' + (edit && row.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>处理人</label><input id="as_handler" value="' + esc(edit ? (row.handler_email || currentEmail) : currentEmail) + '"></div>' +
+        '<div class="field"><label>问题描述</label><textarea id="as_issue">' + esc(edit ? (row.issue || '') : '') + '</textarea></div>' +
+        '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>');
+      $('mCancel').onclick = closeModal;
+      $('as_customer').onchange = function () {
+        var c = cs.filter(function (x) { return x.id === this.value; }.bind(this))[0];
+        if (c) $('as_customer_name').value = c.name;
+      };
+      $('as_product').onchange = function () {
+        var p = ps.filter(function (x) { return x.id === this.value; }.bind(this))[0];
+        if (p) $('as_product_name').value = p.name;
+      };
+      $('mSave').onclick = function () {
+        var obj = {
+          customer_id: $('as_customer').value || null, customer_name: $('as_customer_name').value.trim(),
+          product_id: $('as_product').value || null, product_name: $('as_product_name').value.trim(),
+          serial_number: $('as_serial').value.trim(), issue: $('as_issue').value.trim(),
+          status: $('as_status').value, handler_email: $('as_handler').value.trim(),
+          after_sale_time: $('as_time').value ? new Date($('as_time').value).toISOString() : new Date().toISOString()
+        };
+        if (!edit) obj.created_by = currentEmail;
+        var q = edit ? supabase.from('after_sales').update(obj).eq('id', row.id) : supabase.from('after_sales').insert(obj);
+        q.then(function (res) {
+          if (res.error) { toast('保存失败：' + res.error.message); return; }
+          closeModal(); toast('已保存'); loadAfterSales(); refreshCounts();
+        });
+      };
+    });
+  }
+
+  // ---------- 员工管理 ----------
+  var MODULES = [
+    { k:'rooms', l:'主题房间' }, { k:'customers', l:'客户管理' }, { k:'products', l:'产品管理' },
+    { k:'suppliers', l:'供应商管理' }, { k:'orders', l:'订单管理' }, { k:'aftersales', l:'售后管理' },
+    { k:'acquire', l:'获客管理' }
+  ];
+  function loadEmployees() {
+    if (!requireAuth() || !isAdminUser) { switchView('overview'); return; }
+    supabase.from('employees').select('*').order('created_at', { ascending: false }).then(function (res) {
+      var tb = $('tb-employees'), em = $('em-employees'); tb.innerHTML = '';
+      var rows = res.data || [];
+      if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
+      if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
+      em.style.display = rows.length ? 'none' : 'block';
+      rows.forEach(function (e) {
+        var mods = (e.modules || []).map(function (m) {
+          var x = MODULES.filter(function (z) { return z.k === m; })[0];
+          return '<span class="inline-tag">' + esc(x ? x.l : m) + '</span>';
+        }).join('') || '—';
+        var tr = document.createElement('tr'), html = '';
+        html += '<td data-label="姓名">' + esc(e.name || '—') + '</td><td data-label="邮箱">' + esc(e.email) + '</td>';
+        html += '<td data-label="模块权限">' + mods + '</td>';
+        html += '<td data-label="允许登录">' + (e.can_login ? '是' : '否') + '</td><td data-label="管理员">' + (e.is_admin ? '是' : '否') + '</td>';
+        html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
+        tr.innerHTML = html;
+        tr.querySelector('.act-edit').onclick = function () { openEmployeeForm(e); };
+        tr.querySelector('.act-del').onclick = function () {
+          if (!confirm('确认删除员工：' + e.email + '？')) return;
+          supabase.from('employees').delete().eq('id', e.id).then(function (r) { if (r.error) toast('删除失败：' + r.error.message); else { toast('已删除'); loadEmployees(); refreshCounts(); } });
+        };
+        tb.appendChild(tr);
+      });
+      $('navEmployees').textContent = rows.length;
+    });
+  }
+  function openEmployeeForm(row) {
+    var edit = !!row, mods = row && row.modules ? row.modules : [];
+    openModal('<h3>' + (edit ? '编辑员工' : '新增员工') + '</h3>' +
+      '<div class="field"><label>姓名</label><input id="em_name" value="' + esc(edit ? (row.name || '') : '') + '"></div>' +
+      '<div class="field"><label>邮箱（必须与 Supabase Auth 账号一致）*</label><input id="em_email" type="email" value="' + esc(edit ? row.email : '') + '" placeholder="user@example.com"></div>' +
+      '<div class="field"><label>模块权限</label><div class="check-grid">' + MODULES.map(function (m) {
+        return '<label><input type="checkbox" data-module="' + m.k + '"' + (mods.indexOf(m.k) >= 0 ? ' checked' : '') + '> ' + m.l + '</label>';
+      }).join('') + '</div></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label><input id="em_login" type="checkbox" style="width:auto"' + (!edit || row.can_login ? ' checked' : '') + '> 允许登录</label></div>' +
+        '<div class="field"><label><input id="em_admin" type="checkbox" style="width:auto"' + (edit && row.is_admin ? ' checked' : '') + '> 管理员（可见全部模块与客户）</label></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>');
+    $('mCancel').onclick = closeModal;
+    $('mSave').onclick = function () {
+      var email = $('em_email').value.trim().toLowerCase();
+      if (!email) { toast('邮箱必填'); return; }
+      var selected = [];
+      document.querySelectorAll('[data-module]').forEach(function (c) { if (c.checked) selected.push(c.getAttribute('data-module')); });
+      var obj = {
+        email: email, name: $('em_name').value.trim(), modules: selected,
+        can_login: $('em_login').checked, is_admin: $('em_admin').checked
+      };
+      var q = edit ? supabase.from('employees').update(obj).eq('id', row.id) : supabase.from('employees').insert(obj);
+      q.then(function (res) {
+        if (res.error) { toast('保存失败：' + res.error.message); return; }
+        closeModal(); toast('已保存'); loadEmployees(); refreshCounts();
+        if (edit && email === currentEmail) loadEmployeeProfile();
+      });
+    };
   }
 
   function enterRoom(r) {

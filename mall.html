@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>产品商城 · AI 获客工作台</title>
+<title data-site-name>产品商城 · AI 获客工作台</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   :root { --purple:#6b46a8; --deep:#4a2f80; --soft:#efe8fa; --accent:#7c4dab; --green:#2e9e6b; --amber:#d98a1f; --red:#d9534f; --ink:#2b2b3a; --muted:#8b8b9a; --line:#ece9f3; --bg:#f4f2fa; --card:#fff; }
@@ -23,6 +25,22 @@
   .vhead { display:flex;align-items:center;justify-content:space-between;margin:20px 2px 12px; }
   .vhead h3 { font-size:15px;font-weight:600; }
   .vhead span { font-size:11.5px;color:var(--muted); }
+  .filterbar { display:flex;flex-direction:column;gap:10px;margin-bottom:14px; }
+  .cats { display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none; }
+  .cats::-webkit-scrollbar { display:none; }
+  .cats button { flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 14px;font-size:12px;cursor:pointer; }
+  .cats button.on { background:var(--purple);color:#fff;border-color:var(--purple); }
+  .searchbar { display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px; }
+  .searchbar svg { width:16px;height:16px;color:var(--muted);flex:0 0 16px; }
+  .searchbar input { flex:1;border:none;outline:none;font-size:13px;background:transparent; }
+  .md-body { font-size:13px;line-height:1.7;word-break:break-word; }
+  .md-body h1,.md-body h2,.md-body h3 { margin:10px 0 6px; }
+  .md-body p { margin:6px 0; }
+  .md-body ul,.md-body ol { padding-left:20px; }
+  .md-body img { max-width:100%;border-radius:8px;margin:6px 0; }
+  .md-body a { color:var(--accent); }
+  .md-body code { background:#f0edf7;padding:1px 5px;border-radius:4px; }
+  .md-body pre { background:#f0edf7;padding:10px;border-radius:8px;overflow:auto; }
   .grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
   @media(max-width:380px){ .grid{grid-template-columns:1fr;} }
   .card { background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(80,60,120,.04);cursor:pointer;transition:.15s; }
@@ -115,9 +133,13 @@
   <div class="list" id="listView">
     <div class="hero">
       <h2>欢迎光临</h2>
-      <p>浏览我们的产品，查看真实用户评价。登录后即可发表评价、管理自己的账号。</p>
+      <p>来自 <b data-site-name>AI 获客工作台</b>，浏览我们的产品，查看真实用户评价。登录后即可发表评价、管理自己的账号。</p>
     </div>
     <div class="vhead"><h3>全部产品</h3><span id="prodCount"></span></div>
+    <div class="filterbar">
+      <div class="cats" id="catBar"></div>
+      <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input id="prodSearch" placeholder="搜索产品名 / 编码 / 备注…"></div>
+    </div>
     <div class="grid" id="prodGrid"><div class="empty">加载中…</div></div>
   </div>
 
@@ -138,6 +160,20 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function mdToHtml(md) {
+    var raw = window.marked ? window.marked.parse(md || '') : esc(md || '').replace(/\n/g, '<br>');
+    return window.DOMPurify ? window.DOMPurify.sanitize(raw) : raw;
+  }
+  function applySiteName(n) {
+    var v = n || 'AI 获客工作台';
+    document.title = v + ' · 产品商城';
+    document.querySelectorAll('[data-site-name]').forEach(function (el) { el.textContent = v; });
+  }
+  function loadSiteName() {
+    supabase.from('app_settings').select('value').eq('key', 'site_name').maybeSingle().then(function (res) {
+      if (res.data && res.data.value) applySiteName(res.data.value);
+    });
+  }
   function getProductImages(p) {
     if (!p) return [];
     var arr = [];
@@ -158,10 +194,12 @@
   var BUCKET = 'chat-files';
   var REDIRECT_TO = window.location.origin + window.location.pathname;
   var supabase = null, authUser = null, curProduct = null, myRevImage = '', carouselTimer = null;
+  var allProducts = [], avgMap = {}, curCategory = '全部', prodSearchTerm = '';
 
   function initClient() {
     if (typeof window.supabase === 'undefined') { toast('SDK 加载失败，请刷新'); return false; }
     supabase = window.supabase.createClient(cfg.url, cfg.key);
+    loadSiteName();
     supabase.auth.getSession().then(function (res) { setUser(res.data && res.data.session ? res.data.session.user : null); });
     supabase.auth.onAuthStateChange(function (event, session) {
       setUser(session ? session.user : null);
@@ -265,32 +303,52 @@
   }
 
   // ---------- 产品列表 ----------
+  function productCategory(p) { return p.category || '未分类'; }
+  function renderCategories() {
+    var cats = ['全部'];
+    allProducts.forEach(function (p) { var c = productCategory(p); if (cats.indexOf(c) < 0) cats.push(c); });
+    $('catBar').innerHTML = cats.map(function (c) {
+      return '<button type="button" data-cat="' + esc(c) + '"' + (c === curCategory ? ' class="on"' : '') + '>' + esc(c) + '</button>';
+    }).join('');
+    $('catBar').querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () { curCategory = b.getAttribute('data-cat'); renderCategories(); renderProductGrid(); };
+    });
+  }
+  function renderProductGrid() {
+    var g = $('prodGrid'); g.innerHTML = '';
+    var rows = allProducts.filter(function (p) {
+      if (curCategory !== '全部' && productCategory(p) !== curCategory) return false;
+      if (!prodSearchTerm) return true;
+      return [p.name, p.sku, p.category, p.note].join(' ').toLowerCase().indexOf(prodSearchTerm) >= 0;
+    });
+    $('prodCount').textContent = rows.length + ' 件';
+    if (!rows.length) { g.innerHTML = '<div class="empty">没有匹配的产品</div>'; return; }
+    rows.forEach(function (p) {
+      var pics = getProductImages(p);
+      var img = pics.length ? '<img class="pimg" src="' + esc(pics[0]) + '" alt="">' : '<div class="pimg ph">暂无图片</div>';
+      var arr = avgMap[p.id] || [], av = arr.length ? (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1) : null;
+      var rate = av ? '<div class="prate">' + starStr(Math.round(av)) + ' ' + av + ' <span class="cnt">(' + arr.length + '条)</span></div>' : '<div class="prate cnt">暂无评价</div>';
+      var c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = img + '<div class="pbody"><div class="pname">' + esc(p.name) + '</div>' +
+        (p.sku ? '<div class="psku">编码 ' + esc(p.sku) + '</div>' : '') +
+        '<div class="pprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' + rate + '</div>';
+      c.onclick = function () { openDetail(p); };
+      g.appendChild(c);
+    });
+  }
   function loadProducts() {
     supabase.from('products').select('*').order('created_at', { ascending: false }).then(function (res) {
       var g = $('prodGrid'); g.innerHTML = '';
       if (res.error) { g.innerHTML = '<div class="empty">读取失败：' + esc(res.error.message) + '</div>'; return; }
-      var rows = (res.data || []).filter(function (p) { return p.status !== '下架'; });
-      $('prodCount').textContent = rows.length + ' 件';
-      if (!rows.length) { g.innerHTML = '<div class="empty">暂无在售产品</div>'; return; }
-      // 拉全部评价算平均分
+      allProducts = (res.data || []).filter(function (p) { return p.status !== '下架'; });
+      avgMap = {};
       supabase.from('reviews').select('product_id,rating').then(function (rr) {
-        var avgMap = {};
         (rr.data || []).forEach(function (r) { (avgMap[r.product_id] = avgMap[r.product_id] || []).push(r.rating); });
-        rows.forEach(function (p) {
-          var pics = getProductImages(p);
-          var img = pics.length ? '<img class="pimg" src="' + esc(pics[0]) + '" alt="">' : '<div class="pimg ph">暂无图片</div>';
-          var arr = avgMap[p.id] || [], av = arr.length ? (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1) : null;
-          var rate = av ? '<div class="prate">' + starStr(Math.round(av)) + ' ' + av + ' <span class="cnt">(' + arr.length + '条)</span></div>' : '<div class="prate cnt">暂无评价</div>';
-          var c = document.createElement('div'); c.className = 'card';
-          c.innerHTML = img + '<div class="pbody"><div class="pname">' + esc(p.name) + '</div>' +
-            (p.sku ? '<div class="psku">编码 ' + esc(p.sku) + '</div>' : '') +
-            '<div class="pprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' + rate + '</div>';
-          c.onclick = function () { openDetail(p); };
-          g.appendChild(c);
-        });
+        renderCategories(); renderProductGrid();
       });
     });
   }
+  $('prodSearch').oninput = function () { prodSearchTerm = this.value.trim().toLowerCase(); renderProductGrid(); };
 
   // ---------- 产品详情 + 评价 ----------
   function stopCarousel() { if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; } }
@@ -350,7 +408,7 @@
       '<h2>' + esc(p.name) + '</h2>' +
       '<div class="dprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' +
       (p.category ? '<div class="dnote">分类：' + esc(p.category) + '</div>' : '') +
-      (p.note ? '<div class="dnote">' + esc(p.note) + '</div>' : '') +
+      (p.note ? '<div class="md-body" style="margin-top:12px">' + mdToHtml(p.note) + '</div>' : '') +
       '<button class="btn" id="buyBtn" style="margin-top:14px">申请购买 / 咨询</button>' +
       '<div class="dmeta">编码 ' + esc(p.sku || '—') + ' · 上架 ' + fmtDate(p.created_at) + '</div></div>';
     $('buyBtn').onclick = openBuySheet;
