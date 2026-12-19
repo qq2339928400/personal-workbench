@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>产品商城 · AI 获客工作台</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root { --purple:#6b46a8; --deep:#4a2f80; --soft:#efe8fa; --accent:#7c4dab; --green:#2e9e6b; --amber:#d98a1f; --red:#d9534f; --ink:#2b2b3a; --muted:#8b8b9a; --line:#ece9f3; --bg:#f4f2fa; --card:#fff; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; padding-bottom:64px; }
+  .topbar { position:sticky; top:0; z-index:50; background:linear-gradient(135deg,#6b46a8,#4a2f80); color:#fff; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  .topbar .logo { width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:0 0 32px; }
+  .topbar .logo svg { width:18px;height:18px; }
+  .topbar h1 { font-size:16px;font-weight:600;flex:1; }
+  .acct { display:flex;align-items:center;gap:6px;font-size:12px; }
+  .acct button { border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:16px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap; }
+  .acct .who { max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9; }
+  .wrap { max-width:720px;margin:0 auto;padding:16px 14px 30px; }
+  .hero { background:linear-gradient(135deg,#7c4dab,#5a3a92);color:#fff;border-radius:16px;padding:20px 18px;margin-bottom:18px; }
+  .hero h2 { font-size:18px;margin-bottom:6px; }
+  .hero p { font-size:12.5px;opacity:.85;line-height:1.6; }
+  .vhead { display:flex;align-items:center;justify-content:space-between;margin:20px 2px 12px; }
+  .vhead h3 { font-size:15px;font-weight:600; }
+  .vhead span { font-size:11.5px;color:var(--muted); }
+  .grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+  @media(max-width:380px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(80,60,120,.04);cursor:pointer;transition:.15s; }
+  .card:active { transform:scale(.98); }
+  .pimg { width:100%;height:130px;object-fit:cover;background:#f4f2fa;display:block; }
+  .pimg.ph { display:grid;place-items:center;color:var(--muted);font-size:12px; }
+  .pbody { padding:12px; }
+  .pname { font-size:14px;font-weight:600;margin-bottom:4px;line-height:1.4; }
+  .psku { font-size:11px;color:var(--muted);margin-bottom:6px; }
+  .pprice { font-size:16px;font-weight:700;color:var(--red); }
+  .prate { font-size:11px;color:var(--amber);margin-top:5px; }
+  .prate .cnt { color:var(--muted); }
+  .empty { text-align:center;color:var(--muted);padding:40px 20px;font-size:13px;grid-column:1/-1; }
+  /* 详情 */
+  .detail { display:none; }
+  .detail.show { display:block; }
+  .list.show { display:none; }
+  .back { display:inline-flex;align-items:center;gap:5px;color:var(--purple);font-size:13px;cursor:pointer;margin-bottom:14px;background:none;border:none;padding:0; }
+  .dcard { background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px; }
+  .dcard .dimg { width:100%;border-radius:10px;background:#f4f2fa; }
+  .dcard h2 { font-size:19px;margin:14px 0 6px; }
+  .dcard .dprice { font-size:22px;font-weight:700;color:var(--red);margin:8px 0; }
+  .dcard .dnote { font-size:13px;color:var(--muted);line-height:1.7; }
+  .dcard .dmeta { font-size:11.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line); }
+  .sec-title { font-size:15px;font-weight:600;margin:20px 2px 12px;display:flex;align-items:center;justify-content:space-between; }
+  .avg { font-size:12px;color:var(--amber);font-weight:500; }
+  .rev { background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px; }
+  .rev .rh { display:flex;align-items:center;justify-content:space-between;margin-bottom:7px; }
+  .rev .rn { font-size:12.5px;font-weight:600; }
+  .rev .rt { font-size:11px;color:var(--muted); }
+  .rev .stars { color:var(--amber);font-size:14px;letter-spacing:2px; }
+  .rev .rc { font-size:13px;line-height:1.6;margin-top:6px;white-space:pre-wrap;word-break:break-word; }
+  .rev .rimg { max-width:100%;height:140px;object-fit:cover;border-radius:8px;margin-top:8px;display:block; }
+  .rev .rdel { color:var(--red);font-size:11px;background:none;border:none;cursor:pointer;margin-left:8px; }
+  .writebox { background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px; }
+  .writebox h4 { font-size:14px;margin-bottom:12px; }
+  .star-pick { display:flex;gap:6px;margin-bottom:12px; }
+  .star-pick span { font-size:28px;color:#d8d4e2;cursor:pointer;line-height:1;transition:.1s; }
+  .star-pick span.on { color:var(--amber); }
+  .field { margin-bottom:11px; }
+  .field label { display:block;font-size:12px;color:var(--muted);margin-bottom:5px; }
+  .field textarea { width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;min-height:74px;resize:vertical;outline:none;font-family:inherit; }
+  .field textarea:focus { border-color:var(--accent); }
+  .imgrow { display:flex;align-items:center;gap:10px; }
+  .imgrow .thumb { width:56px;height:56px;border-radius:8px;border:1px dashed var(--line);object-fit:cover;display:grid;place-items:center;color:var(--muted);font-size:11px;overflow:hidden;flex:0 0 56px; }
+  .imgrow button { border:1px solid var(--line);background:#fff;color:var(--purple);border-radius:8px;padding:8px 12px;font-size:12px;cursor:pointer; }
+  .btn { border:none;border-radius:9px;padding:11px 16px;font-size:13px;cursor:pointer;background:var(--purple);color:#fff;width:100%; }
+  .btn:disabled { opacity:.6; }
+  .btn.ghost { background:#fff;border:1px solid var(--line);color:var(--ink); }
+  .locktip { background:#fff8e8;border:1px solid #f5e0b0;color:#8a6a20;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.6;margin-bottom:12px; }
+  .locktip b { color:#6b5210; }
+  /* 弹窗 */
+  .mask { display:none;position:fixed;inset:0;background:rgba(30,20,50,.5);z-index:100;align-items:flex-end;justify-content:center; }
+  .mask.show { display:flex; }
+  .sheet { background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:22px 20px 26px;max-height:90vh;overflow-y:auto; }
+  .sheet h3 { font-size:17px;margin-bottom:16px; }
+  .sheet .field input { width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-size:14px;outline:none; }
+  .sheet .field input:focus { border-color:var(--accent); }
+  .sheet .foot { display:flex;gap:10px;margin-top:18px; }
+  .sheet .foot .btn { width:auto;flex:1; }
+  .sheet .link { color:var(--purple);font-size:12.5px;background:none;border:none;cursor:pointer;padding:4px 0;text-align:center;width:100%;margin-top:10px; }
+  .notice { font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:14px; }
+  .toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:22px;font-size:13px;opacity:0;transition:.2s;z-index:200;pointer-events:none;max-width:90vw;text-align:center; }
+  .toast.show { opacity:1;transform:translateX(-50%) translateY(0); }
+  .lightbox { display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;align-items:center;justify-content:center;padding:16px; }
+  .lightbox.show { display:flex; }
+  .lightbox img { max-width:100%;max-height:90vh; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3A2 2 0 0 0 6 18h12a2 2 0 0 0 2-2l.3-1"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></div>
+  <h1>产品商城</h1>
+  <div class="acct" id="acct"></div>
+</div>
+
+<div class="wrap">
+  <div class="list" id="listView">
+    <div class="hero">
+      <h2>欢迎光临</h2>
+      <p>浏览我们的产品，查看真实用户评价。登录后即可发表评价、管理自己的账号。</p>
+    </div>
+    <div class="vhead"><h3>全部产品</h3><span id="prodCount"></span></div>
+    <div class="grid" id="prodGrid"><div class="empty">加载中…</div></div>
+  </div>
+
+  <div class="detail" id="detailView">
+    <button class="back" id="backBtn">← 返回商城</button>
+    <div id="detailBody"></div>
+    <div class="sec-title">用户评价 <span class="avg" id="avgRate"></span></div>
+    <div id="revList"></div>
+    <div class="writebox" id="writeBox"></div>
+  </div>
+</div>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="lightbox" id="lightbox"><img id="lightImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show'); }, 2300); }
+  function decodeStr(b64, key) { var raw = atob(b64), out = ''; for (var i = 0; i < raw.length; i++) out += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length)); return out; }
+  var _ck = 'workdesk2026';
+  var cfg = {
+    url: decodeStr('HxsGGxdfXERZRFZHAwsXEQ4IGhpfUl5RARweAkoWBhtTUlNFEkERBA==', _ck),
+    key: decodeStr('BA0tGxEHHwJBWFNUGwotIQEIPSNhW14HLxggGz40HT4CSXZvNjAeAxcxHQdkdA==', _ck)
+  };
+  var BUCKET = 'chat-files';
+  var REDIRECT_TO = window.location.origin + window.location.pathname;
+  var supabase = null, authUser = null, curProduct = null, myRevImage = '';
+
+  function initClient() {
+    if (typeof window.supabase === 'undefined') { toast('SDK 加载失败，请刷新'); return false; }
+    supabase = window.supabase.createClient(cfg.url, cfg.key);
+    supabase.auth.getSession().then(function (res) { setUser(res.data && res.data.session ? res.data.session.user : null); });
+    supabase.auth.onAuthStateChange(function (event, session) {
+      setUser(session ? session.user : null);
+      if (event === 'PASSWORD_RECOVERY') openPwdSheet(true);
+    });
+    return true;
+  }
+  function setUser(u) {
+    authUser = u;
+    var box = $('acct');
+    if (u) {
+      var mail = u.email || '用户';
+      box.innerHTML = '<span class="who">' + esc(mail) + '</span><button id="acctPwd">改密</button><button id="acctOut">退出</button>';
+      $('acctPwd').onclick = function () { openPwdSheet(false); };
+      $('acctOut').onclick = function () { supabase.auth.signOut().then(function () { toast('已退出'); }); };
+    } else {
+      box.innerHTML = '<button id="acctLogin">登录 / 注册</button>';
+      $('acctLogin').onclick = function () { openLoginSheet(); };
+    }
+    if (curProduct) renderWriteBox();
+  }
+  function starStr(n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '☆'; return s; }
+  function fmtDate(v) { if (!v) return ''; var d = new Date(v), p = function (n) { return n < 10 ? '0' + n : '' + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function openMask(html) { $('sheet').innerHTML = html; $('mask').classList.add('show'); }
+  function closeMask() { $('mask').classList.remove('show'); }
+  $('mask').onclick = function (e) { if (e.target === $('mask')) closeMask(); };
+  $('lightbox').onclick = function () { $('lightbox').classList.remove('show'); };
+
+  // ---------- 账户：登录 / 注册 / 改密 / 找回 ----------
+  function openLoginSheet() {
+    openMask('<h3>登录 / 注册</h3>' +
+      '<div class="notice">首次使用请先注册。注册后需到邮箱点击验证链接完成激活（Supabase 默认开启邮箱验证）。</div>' +
+      '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="you@example.com"></div>' +
+      '<div class="field"><label>密码（至少6位）</label><input id="au_pass" type="password" placeholder="密码"></div>' +
+      '<div class="foot"><button class="btn ghost" id="btnReg">注册</button><button class="btn" id="btnLogin">登录</button></div>' +
+      '<button class="link" id="btnForgot">忘记密码？</button>');
+    $('btnReg').onclick = function () {
+      var e = $('au_email').value.trim(), p = $('au_pass').value;
+      if (!e || p.length < 6) { toast('填邮箱，密码至少6位'); return; }
+      supabase.auth.signUp({ email: e, password: p }).then(function (res) {
+        if (res.error) { toast('注册失败：' + res.error.message); return; }
+        if (res.data && res.data.user && res.data.user.identities && res.data.user.identities.length === 0) {
+          toast('该邮箱已注册，请直接登录'); return;
+        }
+        closeMask(); toast('注册成功，请到邮箱点击验证链接激活');
+      });
+    };
+    $('btnLogin').onclick = function () {
+      var e = $('au_email').value.trim(), p = $('au_pass').value;
+      if (!e || !p) { toast('邮箱和密码都要填'); return; }
+      supabase.auth.signInWithPassword({ email: e, password: p }).then(function (res) {
+        if (res.error) { toast('登录失败：' + res.error.message); return; }
+        closeMask(); toast('登录成功');
+      });
+    };
+    $('btnForgot').onclick = openForgotSheet;
+  }
+  function openForgotSheet() {
+    openMask('<h3>重置密码</h3>' +
+      '<div class="notice">输入邮箱，Supabase 会发重置链接。需在后台把本站地址加入 Redirect URLs 才能跳回来。</div>' +
+      '<div class="field"><label>邮箱</label><input id="au_email" type="email"></div>' +
+      '<div class="foot"><button class="btn ghost" id="btnBack">返回</button><button class="btn" id="btnSend">发送重置邮件</button></div>');
+    $('btnBack').onclick = openLoginSheet;
+    $('btnSend').onclick = function () {
+      var e = $('au_email').value.trim(); if (!e) { toast('请填邮箱'); return; }
+      supabase.auth.resetPasswordForEmail(e, { redirectTo: REDIRECT_TO }).then(function (res) {
+        if (res.error) { toast('发送失败：' + res.error.message); return; }
+        closeMask(); toast('重置邮件已发送');
+      });
+    };
+  }
+  function openPwdSheet(isRecovery) {
+    openMask('<h3>' + (isRecovery ? '设置新密码' : '修改密码') + '</h3>' +
+      (isRecovery ? '<div class="notice">身份已验证，请设置新密码。</div>' :
+        '<div class="field"><label>当前密码</label><input id="au_old" type="password"></div>') +
+      '<div class="field"><label>新密码（至少6位）</label><input id="au_new" type="password"></div>' +
+      '<div class="field"><label>确认新密码</label><input id="au_new2" type="password"></div>' +
+      '<div class="foot"><button class="btn ghost" id="btnCancel">取消</button><button class="btn" id="btnSave">保存</button></div>');
+    $('btnCancel').onclick = closeMask;
+    $('btnSave').onclick = function () {
+      var np = $('au_new').value, np2 = $('au_new2').value;
+      if (np.length < 6) { toast('新密码至少6位'); return; }
+      if (np !== np2) { toast('两次输入不一致'); return; }
+      if (!isRecovery) {
+        var old = $('au_old').value; if (!old) { toast('请填当前密码'); return; }
+        supabase.auth.signInWithPassword({ email: authUser.email, password: old }).then(function (res) {
+          if (res.error) { toast('当前密码不正确'); return false; }
+          return supabase.auth.updateUser({ password: np });
+        }).then(function (res) {
+          if (!res) return;
+          if (res.error) { toast('修改失败：' + res.error.message); return; }
+          closeMask(); toast('密码已修改');
+        });
+      } else {
+        supabase.auth.updateUser({ password: np }).then(function (res) {
+          if (res.error) { toast('设置失败：' + res.error.message); return; }
+          closeMask(); toast('密码已设置');
+        });
+      }
+    };
+  }
+
+  // ---------- 产品列表 ----------
+  function loadProducts() {
+    supabase.from('products').select('*').order('created_at', { ascending: false }).then(function (res) {
+      var g = $('prodGrid'); g.innerHTML = '';
+      if (res.error) { g.innerHTML = '<div class="empty">读取失败：' + esc(res.error.message) + '</div>'; return; }
+      var rows = (res.data || []).filter(function (p) { return p.status !== '下架'; });
+      $('prodCount').textContent = rows.length + ' 件';
+      if (!rows.length) { g.innerHTML = '<div class="empty">暂无在售产品</div>'; return; }
+      // 拉全部评价算平均分
+      supabase.from('reviews').select('product_id,rating').then(function (rr) {
+        var avgMap = {};
+        (rr.data || []).forEach(function (r) { (avgMap[r.product_id] = avgMap[r.product_id] || []).push(r.rating); });
+        rows.forEach(function (p) {
+          var img = p.image_url ? '<img class="pimg" src="' + esc(p.image_url) + '" alt="">' : '<div class="pimg ph">暂无图片</div>';
+          var arr = avgMap[p.id] || [], av = arr.length ? (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1) : null;
+          var rate = av ? '<div class="prate">' + starStr(Math.round(av)) + ' ' + av + ' <span class="cnt">(' + arr.length + '条)</span></div>' : '<div class="prate cnt">暂无评价</div>';
+          var c = document.createElement('div'); c.className = 'card';
+          c.innerHTML = img + '<div class="pbody"><div class="pname">' + esc(p.name) + '</div>' +
+            (p.sku ? '<div class="psku">编码 ' + esc(p.sku) + '</div>' : '') +
+            '<div class="pprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' + rate + '</div>';
+          c.onclick = function () { openDetail(p); };
+          g.appendChild(c);
+        });
+      });
+    });
+  }
+
+  // ---------- 产品详情 + 评价 ----------
+  function openDetail(p) {
+    curProduct = p;
+    $('listView').classList.remove('show');
+    $('detailView').classList.add('show');
+    window.scrollTo(0, 0);
+    var img = p.image_url ? '<img class="dimg" src="' + esc(p.image_url) + '" alt="">' : '';
+    $('detailBody').innerHTML = '<div class="dcard">' + img +
+      '<h2>' + esc(p.name) + '</h2>' +
+      '<div class="dprice">¥' + Number(p.price || 0).toLocaleString() + '</div>' +
+      (p.category ? '<div class="dnote">分类：' + esc(p.category) + '</div>' : '') +
+      (p.note ? '<div class="dnote">' + esc(p.note) + '</div>' : '') +
+      '<button class="btn" id="buyBtn" style="margin-top:14px">申请购买 / 咨询</button>' +
+      '<div class="dmeta">编码 ' + esc(p.sku || '—') + ' · 上架 ' + fmtDate(p.created_at) + '</div></div>';
+    $('buyBtn').onclick = openBuySheet;
+    loadReviews(p.id);
+    renderWriteBox();
+  }
+  function openBuySheet() {
+    var p = curProduct;
+    openMask('<h3>申请购买 · ' + esc(p.name) + '</h3>' +
+      '<div class="notice">提交后管理员会尽快联系你，无需在线支付。</div>' +
+      '<div class="field"><label>你的称呼 *</label><input id="buy_name" placeholder="怎么称呼你"></div>' +
+      '<div class="field"><label>联系电话 *</label><input id="buy_phone" type="tel" placeholder="手机号"></div>' +
+      '<div class="field"><label>数量</label><input id="buy_qty" type="number" value="1" min="1"></div>' +
+      '<div class="field"><label>备注</label><input id="buy_note" placeholder="选填"></div>' +
+      '<div class="foot"><button class="btn ghost" id="buyCancel">取消</button><button class="btn" id="buySubmit">提交申请</button></div>');
+    $('buyCancel').onclick = closeMask;
+    $('buySubmit').onclick = function () {
+      var cn = $('buy_name').value.trim(), ph = $('buy_phone').value.trim();
+      if (!cn || !ph) { toast('称呼和电话必填'); return; }
+      var qty = Math.max(1, Number($('buy_qty').value) || 1);
+      supabase.from('orders').insert({
+        product_id: p.id, product_name: p.name, product_image: p.image_url || '',
+        price: p.price || 0, qty: qty, customer_name: cn, phone: ph,
+        note: $('buy_note').value.trim(), status: '待处理'
+      }).then(function (res) {
+        if (res.error) { toast('提交失败：' + res.error.message); return; }
+        closeMask(); toast('申请已提交，我们会尽快联系你');
+      });
+    };
+  }
+  function loadReviews(pid) {
+    supabase.from('reviews').select('*').eq('product_id', pid).order('created_at', { ascending: false }).then(function (res) {
+      var box = $('revList'); box.innerHTML = '';
+      var rows = res.data || [];
+      if (res.error) { box.innerHTML = '<div class="empty">评价读取失败</div>'; return; }
+      if (rows.length) {
+        var sum = rows.reduce(function (a, r) { return a + (r.rating || 0); }, 0);
+        $('avgRate').textContent = '平均 ' + (sum / rows.length).toFixed(1) + ' 分 · ' + rows.length + ' 条';
+      } else { $('avgRate').textContent = ''; box.innerHTML = '<div class="empty">还没有评价，来做第一个吧</div>'; }
+      rows.forEach(function (r) {
+        var mine = authUser && r.user_id === authUser.id;
+        var d = document.createElement('div'); d.className = 'rev';
+        var img = r.image_url ? '<img class="rimg" src="' + esc(r.image_url) + '" alt="">' : '';
+        d.innerHTML = '<div class="rh"><span class="rn">' + esc(r.user_name || '用户') +
+          (mine ? ' <button class="rdel" data-id="' + r.id + '">删除</button>' : '') + '</span><span class="rt">' + fmtDate(r.created_at) + '</span></div>' +
+          '<div class="stars">' + starStr(r.rating) + '</div>' +
+          (r.content ? '<div class="rc">' + esc(r.content) + '</div>' : '') + img;
+        var del = d.querySelector('.rdel');
+        if (del) del.onclick = function () {
+          if (!confirm('删除这条评价？')) return;
+          supabase.from('reviews').delete().eq('id', r.id).then(function (x) {
+            if (x.error) toast('删除失败：' + x.error.message); else { toast('已删除'); loadReviews(pid); loadProducts(); }
+          });
+        };
+        if (r.image_url) { var ri = d.querySelector('.rimg'); ri.onclick = function () { $('lightImg').src = r.image_url; $('lightbox').classList.add('show'); }; }
+        box.appendChild(d);
+      });
+    });
+  }
+  function renderWriteBox() {
+    var box = $('writeBox');
+    if (!authUser) {
+      box.innerHTML = '<div class="locktip"><b>登录后才能发表评价</b><br>点右上角「登录 / 注册」，首次使用请先注册并到邮箱激活。</div>' +
+        '<button class="btn" id="goLogin">登录 / 注册后评价</button>';
+      $('goLogin').onclick = openLoginSheet;
+      return;
+    }
+    box.innerHTML = '<h4>发表评价</h4>' +
+      '<div class="star-pick" id="starPick">' + [1,2,3,4,5].map(function (i) { return '<span data-n="' + i + '">☆</span>'; }).join('') + '</div>' +
+      '<div class="field"><label>评价内容</label><textarea id="rvContent" placeholder="说说你的使用感受…"></textarea></div>' +
+      '<div class="field"><label>添加图片（可选）</label><div class="imgrow"><div class="thumb" id="rvThumb">+</div><button id="rvPick">选择图片</button><input type="file" id="rvFile" accept="image/*" style="display:none"></div></div>' +
+      '<button class="btn" id="rvSubmit">提交评价</button>';
+    var rating = 0;
+    var stars = $('starPick').querySelectorAll('span');
+    function paint(n) { stars.forEach(function (s, i) { s.textContent = (i < n) ? '★' : '☆'; s.classList.toggle('on', i < n); }); }
+    stars.forEach(function (s) { s.onclick = function () { rating = Number(s.getAttribute('data-n')); paint(rating); }; });
+    myRevImage = '';
+    $('rvPick').onclick = function () { $('rvFile').click(); };
+    $('rvFile').onchange = function () {
+      var f = this.files[0]; if (!f) return;
+      if (f.size > 10 * 1024 * 1024) { toast('图片超过10MB'); return; }
+      $('rvThumb').innerHTML = ''; var im = document.createElement('img'); im.src = URL.createObjectURL(f); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; $('rvThumb').appendChild(im);
+      window._rvPicked = f;
+    };
+    $('rvThumb').onclick = function () { $('rvFile').click(); };
+    $('rvSubmit').onclick = function () {
+      if (!rating) { toast('请先选星级'); return; }
+      var content = $('rvContent').value.trim();
+      var name = authUser.email ? authUser.email.split('@')[0] : '用户';
+      var btn = $('rvSubmit'); btn.disabled = true; btn.textContent = '提交中…';
+      function submit(url) {
+        supabase.from('reviews').insert({
+          product_id: curProduct.id, user_id: authUser.id, user_name: name,
+          rating: rating, content: content, image_url: url || ''
+        }).then(function (res) {
+          btn.disabled = false; btn.textContent = '提交评价';
+          if (res.error) { toast('提交失败：' + res.error.message); return; }
+          toast('评价已提交，感谢分享'); window._rvPicked = null;
+          loadReviews(curProduct.id); loadProducts();
+        });
+      }
+      if (window._rvPicked) {
+        var f = window._rvPicked, ext = (f.name.match(/\.[a-zA-Z0-9]{1,6}$/) || ['.png'])[0];
+        var path = 'reviews/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+        supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type || 'image/png' }).then(function (res) {
+          if (res.error) throw res.error;
+          return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        }).then(function (url) { submit(url); }).catch(function (e) {
+          btn.disabled = false; btn.textContent = '提交评价'; toast('图片上传失败：' + (e.message || e));
+        });
+      } else submit('');
+    };
+  }
+  $('backBtn').onclick = function () {
+    $('detailView').classList.remove('show'); $('listView').classList.add('show');
+    curProduct = null; window.scrollTo(0, 0); loadProducts();
+  };
+
+  if (initClient()) loadProducts();
+})();
+</script>
+</body>
+</html>
