@@ -120,6 +120,19 @@
   .lightbox { display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;align-items:center;justify-content:center;padding:16px; }
   .lightbox.show { display:flex; }
   .lightbox img { max-width:100%;max-height:90vh; }
+  /* ---- 在线咨询悬浮按钮 ---- */
+  .consult-fab { position:fixed;right:18px;bottom:26px;z-index:90;background:var(--purple);color:#fff;border:none;border-radius:999px;padding:13px 20px;box-shadow:0 6px 22px rgba(107,70,168,.38);cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;font-family:inherit; }
+  .consult-fab:hover { filter:brightness(1.08); }
+  .consult-fab svg { width:18px;height:18px; }
+  .sheet select { width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-size:14px;outline:none;background:#fff;font-family:inherit; }
+  .sheet select:focus { border-color:var(--accent); }
+  .sheet textarea { width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-size:14px;outline:none;min-height:92px;resize:vertical;font-family:inherit; }
+  .sheet textarea:focus { border-color:var(--accent); }
+  .sheet .hint { font-size:11px;color:var(--muted);margin-top:4px; }
+  .sheet .logged { background:var(--soft);color:var(--deep);border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:13px; }
+  .sheet .more { border-top:1px dashed var(--line);margin-top:12px;padding-top:12px; }
+  .sheet .more summary { cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:600; }
+  .hp { position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important; }
 </style>
 </head>
 <body>
@@ -131,10 +144,6 @@
 
 <div class="wrap">
   <div class="list" id="listView">
-    <div class="hero">
-      <h2>欢迎光临</h2>
-      <p>来自 <b data-site-name>AI 获客工作台</b>，浏览我们的产品，查看真实用户评价。登录后即可发表评价、管理自己的账号。</p>
-    </div>
     <div class="vhead"><h3>全部产品</h3><span id="prodCount"></span></div>
     <div class="filterbar">
       <div class="cats" id="catBar"></div>
@@ -153,6 +162,7 @@
 </div>
 
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<button class="consult-fab" id="consultFab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>需求咨询</button>
 <div class="lightbox" id="lightbox"><img id="lightImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
@@ -231,7 +241,7 @@
   // ---------- 账户：登录 / 注册 / 改密 / 找回 ----------
   function openLoginSheet() {
     openMask('<h3>登录 / 注册</h3>' +
-      '<div class="notice">首次使用请先注册。注册后需到邮箱点击验证链接完成激活（Supabase 默认开启邮箱验证）。</div>' +
+      '<div class="notice">首次使用请先注册。若系统要求邮箱验证，注册后按提示到邮箱点一次验证链接即可。</div>' +
       '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="you@example.com"></div>' +
       '<div class="field"><label>密码（至少6位）</label><input id="au_pass" type="password" placeholder="密码"></div>' +
       '<div class="foot"><button class="btn ghost" id="btnReg">注册</button><button class="btn" id="btnLogin">登录</button></div>' +
@@ -239,12 +249,18 @@
     $('btnReg').onclick = function () {
       var e = $('au_email').value.trim(), p = $('au_pass').value;
       if (!e || p.length < 6) { toast('填邮箱，密码至少6位'); return; }
-      supabase.auth.signUp({ email: e, password: p }).then(function (res) {
+      supabase.auth.signUp({ email: e, password: p, options: { emailRedirectTo: REDIRECT_TO } }).then(function (res) {
         if (res.error) { toast('注册失败：' + res.error.message); return; }
         if (res.data && res.data.user && res.data.user.identities && res.data.user.identities.length === 0) {
           toast('该邮箱已注册，请直接登录'); return;
         }
-        closeMask(); toast('注册成功，请到邮箱点击验证链接激活');
+        // 若已关闭邮箱验证，注册即自动登录；否则尝试登录会提示去邮箱验证
+        supabase.auth.signInWithPassword({ email: e, password: p }).then(function (lr) {
+          if (!lr.error && lr.data && lr.data.session) {
+            closeMask(); toast('注册成功，已自动登录'); return;
+          }
+          closeMask(); toast('注册成功！请到邮箱点击验证链接后登录');
+        });
       });
     };
     $('btnLogin').onclick = function () {
@@ -259,7 +275,7 @@
   }
   function openForgotSheet() {
     openMask('<h3>重置密码</h3>' +
-      '<div class="notice">输入邮箱，Supabase 会发重置链接。需在后台把本站地址加入 Redirect URLs 才能跳回来。</div>' +
+      '<div class="notice">输入邮箱，系统会发送重置链接，点击后即可回来设置新密码。</div>' +
       '<div class="field"><label>邮箱</label><input id="au_email" type="email"></div>' +
       '<div class="foot"><button class="btn ghost" id="btnBack">返回</button><button class="btn" id="btnSend">发送重置邮件</button></div>');
     $('btnBack').onclick = openLoginSheet;
@@ -271,6 +287,51 @@
       });
     };
   }
+  // ---------- 在线咨询：未登录可提交，登录则带身份 ----------
+  function openConsultSheet() {
+    var loggedEmail = (authUser && authUser.email) || '';
+    openMask('<h3>需求咨询</h3>' +
+      '<div class="notice">告诉我们你的需求，1 个工作日内回复。信息仅用于需求沟通，不会公开。</div>' +
+      (loggedEmail ? '<div class="logged">当前身份：<b>' + esc(loggedEmail) + '</b>（提交时自动带上）</div>' : '') +
+      '<form id="consultForm">' +
+        '<div class="field"><label>称呼 *</label><input id="cf_name" type="text" maxlength="50" placeholder="怎么称呼您"></div>' +
+        '<div class="field"><label>联系方式 *（手机 / 微信 / QQ）</label><input id="cf_contact" type="text" maxlength="100" placeholder="方便联系到您的方式"></div>' +
+        '<div class="field"><label>需求类型 *</label><select id="cf_type">' +
+          '<option value="">请选择</option><option>软件定制</option><option>安装部署</option><option>故障排查</option><option>购买咨询</option><option>其他</option></select></div>' +
+        '<div class="field"><label>预算范围</label><select id="cf_budget">' +
+          '<option value="">可不填</option><option>500元以下</option><option>500-2000元</option><option>2000-1万元</option><option>1万元以上</option><option>待评估</option></select></div>' +
+        '<div class="field"><label>需求描述 *</label><textarea id="cf_desc" maxlength="2000" placeholder="例如：需要把 XX 软件部署到内网，预算 XX，期望 X 月前完成"></textarea></div>' +
+        '<details class="more"><summary>补充信息（选填）</summary>' +
+          '<div class="field" style="margin-top:12px"><label>公司 / 团队名称</label><input id="cf_company" type="text" maxlength="100" placeholder="选填"></div>' +
+        '</details>' +
+        '<input class="hp" type="text" id="cf_website" tabindex="-1" autocomplete="off">' +
+        '<div class="foot"><button type="button" class="btn ghost" id="cfCancel">取消</button><button type="submit" class="btn" id="cfSubmit">提交需求</button></div>' +
+      '</form>');
+    $('cfCancel').onclick = closeMask;
+    $('consultForm').onsubmit = function (e) {
+      e.preventDefault();
+      if ($('cf_website').value) return; // 蜜罐命中，静默丢弃
+      var name = $('cf_name').value.trim(), contact = $('cf_contact').value.trim(),
+          type = $('cf_type').value, desc = $('cf_desc').value.trim();
+      if (!name || !contact || !type || !desc) { toast('请填写带 * 的必填项'); return; }
+      var btn = $('cfSubmit'); btn.disabled = true; btn.textContent = '提交中…';
+      supabase.rpc('wb_submit_consult', {
+        p_name: name, p_contact: contact, p_type: type, p_budget: $('cf_budget').value,
+        p_desc: desc, p_company: $('cf_company').value.trim(), p_email: loggedEmail
+      }).then(function (res) {
+        btn.disabled = false; btn.textContent = '提交需求';
+        var d = res.data;
+        if (res.error) { toast('提交失败：' + res.error.message); return; }
+        if (d && typeof d === 'object' && d.ok === false) { toast(d.error || '提交未成功'); return; }
+        closeMask(); toast('已收到，我们会尽快联系你');
+      }).catch(function (err) {
+        btn.disabled = false; btn.textContent = '提交需求';
+        toast('提交失败：' + (err.message || '请稍后重试'));
+      });
+    };
+  }
+  $('consultFab').onclick = function () { openConsultSheet(); };
+
   function openPwdSheet(isRecovery) {
     openMask('<h3>' + (isRecovery ? '设置新密码' : '修改密码') + '</h3>' +
       (isRecovery ? '<div class="notice">身份已验证，请设置新密码。</div>' :
@@ -472,7 +533,7 @@
   function renderWriteBox() {
     var box = $('writeBox');
     if (!authUser) {
-      box.innerHTML = '<div class="locktip"><b>登录后才能发表评价</b><br>点右上角「登录 / 注册」，首次使用请先注册并到邮箱激活。</div>' +
+      box.innerHTML = '<div class="locktip"><b>登录后才能发表评价</b><br>点右上角「登录 / 注册」，首次使用请先注册。</div>' +
         '<button class="btn" id="goLogin">登录 / 注册后评价</button>';
       $('goLogin').onclick = openLoginSheet;
       return;
