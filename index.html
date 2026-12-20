@@ -151,6 +151,10 @@
   .plat { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:500; }
   .plat.dy { background:#fbeaea; color:#d9534f; }
   .plat.sph { background:#e8f6ef; color:#2e9e6b; }
+  .plat.xy { background:#fff1e2; color:#d98a1f; }
+  .plat.out { background:#e8f0fb; color:#3d7fd6; }
+  .plat.b2b { background:#efe8fa; color:#6b46a8; }
+  .plat.filter { background:#eef0f3; color:#6b7280; }
   .scard .kind { font-size:11px; color:var(--muted); }
   .scard .stitle { font-size:14px; font-weight:600; line-height:1.5; }
   .scard .sgoal { font-size:11px; color:var(--muted); margin-top:6px; }
@@ -162,6 +166,20 @@
   .scard .cta { font-size:11px; color:var(--accent); flex:1; line-height:1.5; }
   .copybtn { border:1px solid var(--line); background:#fff; color:var(--purple); border-radius:7px; padding:6px 12px; font-size:11.5px; cursor:pointer; flex:0 0 auto; }
   .copybtn:hover { background:var(--soft); border-color:var(--accent); }
+  /* 客户管理 · 找客户引导 */
+  .guide-head { display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
+  .guide-head h3 { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .guide-head .arw { font-size:11px; color:var(--muted); transition:transform .2s; }
+  .guide-panel.collapsed .guide-body { display:none; }
+  .guide-panel.collapsed .guide-head .arw { transform:rotate(-90deg); }
+  .guide-panel .gp-tip { margin-left:auto; font-size:11.5px; color:var(--muted); font-weight:400; }
+  .guide-lead { background:linear-gradient(135deg,#f3edfb,#eef4fb); border:1px solid #e4d9f5; border-radius:10px; padding:12px 15px; font-size:12.5px; line-height:1.75; color:#5a4a72; margin-bottom:16px; }
+  .guide-lead b { color:var(--deep); }
+  .kw-list { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 2px; }
+  .kw { display:inline-block; background:var(--soft); color:var(--purple); border-radius:6px; padding:3px 9px; font-size:11px; }
+  .data-note { margin-top:9px; background:#eef7f2; border:1px solid #cfe8da; color:#2a7a55; border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.65; }
+  .lead-btn { border:1px solid var(--purple); background:var(--purple); color:#fff; border-radius:7px; padding:6px 12px; font-size:11.5px; cursor:pointer; flex:0 0 auto; }
+  .lead-btn:hover { filter:brightness(1.08); }
   .authbox { display:flex; align-items:center; gap:10px; }
   .authbtn { border:1px solid var(--line); background:#fff; color:var(--purple); border-radius:18px; padding:7px 14px; font-size:12px; cursor:pointer; }
   .authbtn:hover { border-color:var(--accent); background:var(--soft); }
@@ -358,6 +376,24 @@
 
       <section class="view" id="view-customers">
         <div class="vhead"><div><h2>客户管理</h2><p>线索来源、阶段与意向分，持续维系</p></div><button class="btn" data-add="customers">+ 新增客户</button></div>
+        <div class="card panel guide-panel" id="guidePanel">
+          <div class="guide-head" id="guideToggle"><h3><span class="bar" style="width:3px;height:15px;background:var(--accent);border-radius:2px;display:inline-block"></span>找客户引导 · 主动挖需求</h3><span class="gp-tip">点标题展开 / 收起 · 按引导挖到线索后可一键登记</span><span class="arw">▼</span></div>
+          <div class="guide-body">
+            <div class="guide-lead">核心思路：<b>不要等客户来问，主动去他们「抱怨」和「搜索」的地方挖。</b>软件需求往往藏在「不会用、装不上、搞不定」的缝隙里。按下面方法找到线索，点「登记为线索」直接存入客户台账。</div>
+            <div class="notice" style="margin-bottom:16px"><b>合规底线：</b>只做公开信息的人工浏览与内容承接，不自动抓取、不批量私信、不碰违法违规需求。示例话术复制后请替换成自己的真实产品信息。</div>
+            <div class="script-bar">
+              <button class="fbtn on" data-gf="all">全部</button>
+              <button class="fbtn" data-gf="platform">平台挖需求</button>
+              <button class="fbtn" data-gf="package">服务包承接</button>
+              <button class="fbtn" data-gf="outsource">外包平台</button>
+              <button class="fbtn" data-gf="b2b">B端诊断</button>
+              <button class="fbtn" data-gf="content">内容获客</button>
+              <button class="fbtn" data-gf="filter">线索筛选</button>
+              <span class="cnt" id="guideCnt"></span>
+            </div>
+            <div class="script-grid" id="guideGrid"></div>
+          </div>
+        </div>
         <div class="card panel"><table><thead><tr><th>客户</th><th>公司</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div></div>
       </section>
 
@@ -648,6 +684,77 @@
     });
   }
 
+  var GUIDES = [
+    { p:'platform', plat:'闲鱼 / 小红书 / 抖音同城', pc:'xy', kind:'反向挖需求', title:'去客户「抱怨」和「搜索」的地方挖线索',
+      lead:'不要等客户来问。软件需求往往藏在「不会用、装不上、搞不定」的缝隙里。',
+      steps:['搜同行关键词，看别人在卖什么服务、怎么定价、评论区在问什么。','重点搜：代做图、远程办公部署、进销存系统、脚本定制、Bug修复、毕设调试。','看到同行链接下有人问「能帮我装一个吗」「这个怎么用」——那就是线索。','人工浏览公开信息，把有意向的记下来，点「登记为线索」入库。'],
+      data:'实测参考：有人在闲鱼挂「AI应用定制开发」，3 天收到 83 条私信，其中 29% 是正经需求（客服机器人、数据分析、自动化流程），最终成交 3 单。说明闲鱼确实有真实定制需求，只是需要筛选。',
+      script:'看到你在找「XX 怎么用」。我这边做软件部署和场景定制，你具体是想解决什么问题？说下场景我帮你判断要不要花钱。',
+      cta:'登记来源为「闲鱼 / 小红书 / 抖音同城」', channel:'闲鱼', warn:'只浏览公开信息，不自动抓取、不批量私信；不承诺获客倍数。' },
+    { p:'package', plat:'服务包承接', pc:'sph', kind:'把软件改成服务包', title:'客户要的不是软件，是「从装好到用起来」那一步',
+      lead:'客户搜的是「怎么用」，你卖的是「我帮你用起来」。把 sonos 播放面板、lan-ping 工具这类商品，从单纯卖软件改成卖服务包。',
+      steps:['把现有软件商品重新包装：安装部署 + 场景定制 + 长期维护。','按「装好 → 用起来 → 用到业务里」三段设计交付内容。','客单价不用怕高：真正值钱的是帮客户把技术用到具体业务。','用订单管理和售后管理记录每次交付，沉淀成可复用的服务包。'],
+      data:'案例：有人从闲鱼 150 元远程安装起步，发现客户装完根本不会用，于是把客单价从 300 元一路提到 1000 元，客户反而愿意加钱。',
+      script:'软件本身不值钱，值钱的是我帮你装好、教会、并按你的业务场景调好，后面有问题长期找我。',
+      cta:'登记来源为「服务包咨询」', channel:'服务包咨询', warn:'服务内容写清楚，避免交付纠纷；不夸大效果。' },
+    { p:'outsource', plat:'猪八戒 / 一品威客 / 程序员客栈', pc:'out', kind:'外包平台接单', title:'需求明确，就去外包平台接「整包单」',
+      lead:'闲鱼需求太散、筛选成本高时，同步挂到外包平台。这些项目多是整包或模块化开发，需求描述相对完整。',
+      steps:['猪八戒网：项目量大但质量参差，自己过滤低价项目。','一品威客：覆盖软件、小程序、APP 全品类，适合新手积累经验。','程序员客栈：开发者需经验认证，项目来源集中、有交易托管保障。','把交付能力写清楚，先接与现有产品能力匹配的单。'],
+      data:'适合有一定交付能力的卖家；这类平台的需求描述完整，比社交平台的零散私信更容易报价。',
+      script:'我们有现成的软件产品与部署经验，可以承接网站 / 小程序 / 管理系统的整包或模块开发，需求文档发我评估。',
+      cta:'登记来源为「外包平台」', channel:'外包平台', warn:'低价项目先过滤；评估交付能力再接，不接超出能力范围的单。' },
+    { p:'b2b', plat:'企业客户 / B端场景', pc:'b2b', kind:'免费诊断撬动', title:'用「免费诊断」撬动 B 端线索',
+      lead:'B 端的单子极少来自陌生流量，几乎都来自「上一单干得漂亮」之后的转介绍。交付质量本身就是获客动作。',
+      steps:['对企业客户做一次 30 分钟免费 AI / 软件诊断。','既降低对方决策门槛，又筛掉白嫖客户，还当场展示专业度。','把订单管理、售后管理里的每一单交付体验做好，让客户愿意推荐同行。','老客户满意时请其转介绍，登记来源为「转介绍」。'],
+      data:'对应后台的「供应商管理 / 客户管理 / 订单管理 / 售后管理」B 端场景——把交付做扎实，比任何渠道都稳。',
+      script:'我们先花 30 分钟帮你梳理现在哪些环节能用软件省人省力，不收费、不推销，看完你自己判断要不要做。',
+      cta:'登记来源为「免费诊断」', channel:'免费诊断', warn:'诊断结论要基于客户真实情况，不编造数据或承诺获客倍数。' },
+    { p:'content', plat:'小红书 / 内容获客', pc:'dy', kind:'内容获客', title:'把「会做」翻译成「省钱」',
+      lead:'小红书是国内做虚拟产品、工具、咨询验证密度最高的平台。打法不是泛泛发广告，而是做垂直小号。',
+      steps:['一个号只打一个极窄的人群，日更内容。','用低价品筛选付费意愿，私域接高客单定制。','话术关键转换：不说「我帮你装个软件」，要说「我帮你每年省下 3000 块软件年费」。','把技术翻译成「省钱」和「赚钱」，客户秒懂。'],
+      data:'验证密度高 = 用低成本内容快速试出哪类人群愿意付费，再集中火力。',
+      script:'很多团队每年花 3000 块买工具却只用 10% 功能。我帮你把真正用得上的那部分配好，一年省下的钱不止这个数。',
+      cta:'登记来源为「小红书」', channel:'小红书', warn:'内容真实、不夸大；不批量加好友、不自动私信。' },
+    { p:'filter', plat:'线索筛选原则', pc:'filter', kind:'先筛再追', title:'不是所有线索都值得追：前 3 条消息筛掉一半',
+      lead:'闲鱼 83 条私信里，13% 完全不可行、27% 预算严重不足、31% 需求过于模糊——先把这几类筛掉。',
+      steps:['违法违规的不碰：赌博软件、爬数据、刷单。','预算离谱的直接报价劝退：如「500 块做个 ChatGPT」。','需求模糊的先让对方描述具体场景：「能帮我做个 app 吗」不说干什么的一律先问清楚。','把时间留给需求真实、预算合理、场景明确的那 29%。'],
+      data:'实测分布：29% 正经需求 → 最终成交 3 单；筛选是为了提高单位时间产出，不是抱怨线索质量。',
+      script:'方便先说下具体场景吗？要解决什么问题、给谁用、大概什么时间要。我按这个给你判断可行性和报价。',
+      cta:'把筛过的线索登记为客户', channel:'其他', warn:'违法需求一律拒绝；不因怕丢单而接高风险项目。' }
+  ];
+  var guideFilter = 'all';
+  function renderGuides() {
+    var list = GUIDES.filter(function (g) { return guideFilter === 'all' || g.p === guideFilter; });
+    $('guideGrid').innerHTML = list.map(function (g) {
+      var steps = g.steps.map(function (x, i) { return '<div class="sline"><span class="sk">步骤 ' + (i + 1) + '</span><span class="sv">' + esc(x) + '</span></div>'; }).join('');
+      var full = '【' + g.kind + '】' + g.title + '\n核心：' + g.lead + '\n\n' + g.steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') +
+                 (g.data ? '\n\n参考：' + g.data : '') + '\n\n示例话术：' + g.script + '\n引导：' + g.cta + '\n合规：' + g.warn;
+      return '<div class="card scard method-card"><div class="sh"><div class="smeta"><span class="plat ' + g.pc + '">' + esc(g.plat) + '</span><span class="kind">' + esc(g.kind) + '</span></div>' +
+             '<div class="stitle">' + esc(g.title) + '</div><div class="sgoal">' + esc(g.lead) + '</div></div>' +
+             '<div class="sb">' + steps + (g.data ? '<div class="data-note"><b>参考：</b>' + esc(g.data) + '</div>' : '') +
+             '<div class="mstep"><b>示例话术：</b>' + esc(g.script) + '</div><div class="mwarn"><b>合规提示：</b>' + esc(g.warn) + '</div></div>' +
+             '<div class="sf"><span class="cta">' + esc(g.cta) + '</span>' +
+             '<button class="copybtn" data-gcopy="' + esc(full) + '">复制引导</button>' +
+             '<button class="lead-btn" data-glead="' + esc(g.channel) + '">登记为线索</button></div></div>';
+    }).join('');
+    $('guideCnt').textContent = '共 ' + list.length + ' 套引导';
+    document.querySelectorAll('[data-gcopy]').forEach(function (b) { b.onclick = function () { copyScript(b.getAttribute('data-gcopy')); }; });
+    document.querySelectorAll('[data-glead]').forEach(function (b) {
+      b.onclick = function () {
+        if (!requireAuth()) return;
+        openForm('customers', null, { channel: b.getAttribute('data-glead'), stage: '新线索', note: '来源：找客户引导 · ' + b.getAttribute('data-glead') });
+      };
+    });
+  }
+  document.querySelectorAll('[data-gf]').forEach(function (b) {
+    b.onclick = function () {
+      guideFilter = b.getAttribute('data-gf');
+      document.querySelectorAll('[data-gf]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderGuides();
+    };
+  });
+  $('guideToggle').onclick = function () { $('guidePanel').classList.toggle('collapsed'); };
+
   var SCRIPTS = [
     { p:'content', kind:'短视频内容种草', title:'用客户真实问题做内容，让需求先找到你', goal:'建立需求入口 · 每周 5 条',
       steps:['列出客户最常问的 20 个问题，按「痛点 / 选型 / 避坑」分类。','每条视频只讲一个问题，前 3 秒直接点痛点。','结尾留一个明确入口：评论关键词或私信关键词。','把视频同步到视频号，图文版发公众号/官网。'],
@@ -693,9 +800,9 @@
     document.body.removeChild(ta);
     toast(ok ? '脚本已复制，可直接粘贴' : '复制失败，请手动选取文本');
   }
-  document.querySelectorAll('.fbtn').forEach(function (b) {
+  document.querySelectorAll('[data-f]').forEach(function (b) {
     b.onclick = function () {
-      document.querySelectorAll('.fbtn').forEach(function (x) { x.classList.remove('on'); });
+      document.querySelectorAll('[data-f]').forEach(function (x) { x.classList.remove('on'); });
       b.classList.add('on'); scriptFilter = b.getAttribute('data-f'); renderScripts();
     };
   });
@@ -730,7 +837,7 @@
     document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-view') === v); });
     if (v === 'overview') refreshCounts();
     if (v === 'rooms') loadRooms();
-    if (['customers','products','suppliers'].indexOf(v) >= 0) { if (requireAuth()) loadTable(v); else { switchView('overview'); return; } }
+    if (['customers','products','suppliers'].indexOf(v) >= 0) { if (requireAuth()) { if (v === 'customers') renderGuides(); loadTable(v); } else { switchView('overview'); return; } }
     if (v === 'shop') loadShop();
     if (v === 'orders') { if (requireAuth()) loadOrders(); else { switchView('overview'); return; } }
     if (v === 'aftersales') { if (requireAuth()) loadAfterSales(); else { switchView('overview'); return; } }
@@ -844,7 +951,7 @@
     customers: {
       fields: [
         { k:'name', l:'客户名 *', t:'text' }, { k:'company', l:'公司', t:'text' },
-        { k:'phone', l:'电话', t:'text' }, { k:'channel', l:'来源', t:'select', o:['短视频','搜索','社群','转介绍','其他'] },
+        { k:'phone', l:'电话', t:'text' }, { k:'channel', l:'来源', t:'select', o:['短视频','搜索','社群','转介绍','闲鱼','服务包咨询','外包平台','免费诊断','小红书','其他'] },
         { k:'stage', l:'阶段', t:'select', o:['新线索','跟进中','已报价','已成交','已流失'] },
         { k:'intent_score', l:'意向分(0-100)', t:'number' }, { k:'note', l:'备注', t:'textarea' },
         { k:'next_follow', l:'下次跟进', t:'date' }, { k:'is_public', l:'公共客户（其他员工可见）', t:'check' }
@@ -929,12 +1036,12 @@
     }
     if (t === 'products') loadSupplierOptions(go); else go();
   }
-  function openForm(t, row) {
+  function openForm(t, row, prefill) {
     var sc = SCHEMA[t], title = (row ? '编辑' : '新增') + ({ customers:'客户', products:'产品', suppliers:'供应商' }[t]);
     var html = '<h3>' + title + '</h3>';
     var imageKey = null;
     sc.fields.forEach(function (f) {
-      var v = row && row[f.k] != null ? row[f.k] : '';
+      var v = row && row[f.k] != null ? row[f.k] : (prefill && prefill[f.k] != null ? prefill[f.k] : '');
       html += '<div class="field"><label>' + f.l + (f.t === 'images' ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（可多选 / Ctrl+V 粘贴 / ↑↓ 调整顺序）</span>' : '') + '</label>';
       if (f.t === 'images') {
         imageKey = f.k;
