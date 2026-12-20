@@ -788,7 +788,7 @@
     $('modalMask').classList.remove('show');
     if (formPasteHandler) { document.removeEventListener('paste', formPasteHandler); formPasteHandler = null; }
   }
-  $('modalMask').onclick = function (e) { if (e.target === $('modalMask')) closeModal(); };
+  // 点对话框周边（遮罩）不关闭：只有「取消 / 保存」等按钮才关闭，避免误触丢失编辑内容
 
   function openRoomForm(r) {
     var edit = !!r;

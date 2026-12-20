@@ -66,9 +66,9 @@ begin
   -- 生成 16 位十六进制随机密码 + 固定复杂度尾巴
   v_pwd := 'Wb' || substr(encode(gen_random_bytes(10), 'hex'), 1, 16) || '!aA1';
 
-  -- 密码哈希（GoTrue 使用 bcrypt）
+  -- 密码哈希（GoTrue 使用 bcrypt；cost=10 对齐 GoTrue 的 bcrypt.DefaultCost）
   update auth.users
-     set encrypted_password = crypt(v_pwd, gen_salt('bf'))
+     set encrypted_password = crypt(v_pwd, gen_salt('bf', 10))
    where id = v_uid;
 
   -- 邮箱验证（不同 GoTrue 版本字段名不同，逐个尝试）
@@ -80,14 +80,28 @@ begin
     update auth.users set confirmed_at = now() where id = v_uid;
   exception when others then null; end;
 
-  -- 清理可能残留的确认/重置令牌
+  -- 归一化令牌列：必须写空字符串 ''，绝对不能写 NULL
+  -- GoTrue v2.200.0 把这些列读成非空 Go string，扫描 NULL 会报
+  -- 「converting NULL to string is unsupported」→ 读不出用户行
+  -- → 登录/注册/重置密码全部返回 500「Database error querying schema」
+  -- 逐列执行：本版本不存在的列会被单独跳过，不影响其余列
+  declare v_tok text;
   begin
-    update auth.users
-       set confirmation_token = null,
-           recovery_token = null,
-           email_change_token_new = null,
-           email_change = null
-     where id = v_uid;
+    foreach v_tok in array array[
+      'confirmation_token', 'recovery_token',
+      'email_change_token_current', 'email_change_token_new', 'email_change',
+      'phone_change_token', 'phone_change', 'reauthentication_token'
+    ] loop
+      begin
+        execute format('update auth.users set %I = coalesce(%I, '''') where id = $1', v_tok, v_tok)
+         using v_uid;
+      exception when others then null; end;
+    end loop;
+  end;
+
+  -- 账号封禁/软删除标记一并清干净
+  begin
+    update auth.users set deleted_at = null where id = v_uid and deleted_at is not null;
   exception when others then null; end;
 
   -- 确保存在 email 身份行（否则密码登录可能失败）

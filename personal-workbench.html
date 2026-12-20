@@ -570,7 +570,7 @@
     overlay.classList.add('show');
   });
   document.getElementById('closeModal').addEventListener('click', function () { overlay.classList.remove('show'); });
-  overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.classList.remove('show'); });
+  // 点对话框周边不关闭：只有关闭按钮才关闭，避免误触丢失编辑内容
 
   refreshStats();
 })();
