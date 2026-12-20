@@ -388,7 +388,7 @@
           </div>
           <div class="card panel">
             <div class="panel-title"><span class="bar"></span>使用说明</div>
-            <div class="notice">数据存在 Supabase，任意设备打开同一链接即可共享。<br>① "<b>产品商城</b>"客户可浏览图文并提交订单，管理员在"<b>订单管理</b>"处理并发货；<br>② 进"<b>主题房间</b>"聊天支持粘贴图片、拖拽文件发送，群主可删不当消息；<br>③ "<b>客户/产品/供应商</b>"台账需管理员登录后增删改。</div>
+            <div class="notice">数据保存在云端，任意设备打开同一链接即可共享。<br>① "<b>产品商城</b>"客户可浏览图文并提交订单，管理员在"<b>订单管理</b>"处理并发货；<br>② 进"<b>主题房间</b>"聊天支持粘贴图片、拖拽文件发送，群主可删不当消息；<br>③ "<b>客户/产品/供应商</b>"台账需管理员登录后增删改。</div>
           </div>
         </div>
       </section>
@@ -493,8 +493,8 @@
       </section>
 
       <section class="view" id="view-employees">
-        <div class="vhead"><div><h2>员工管理</h2><p>邮箱关联 Supabase 登录账号，按模块授权</p></div><button class="btn" id="newEmployeeBtn">+ 新增员工</button></div>
-        <div class="notice" style="margin-bottom:14px">员工需先在 Supabase Authentication → Users 用同一邮箱创建账号，才能登录并被权限规则识别。产品与供应商全员共享；客户默认仅创建人可见，勾选「公共客户」后全员可见，管理员始终可见全部。</div>
+        <div class="vhead"><div><h2>员工管理</h2><p>邮箱关联系统登录账号，按模块授权</p></div><button class="btn" id="newEmployeeBtn">+ 新增员工</button></div>
+        <div class="notice" style="margin-bottom:14px">员工需先用同一邮箱在云端创建登录账号，才能登录并被权限规则识别。产品与供应商全员共享；客户默认仅创建人可见，勾选「公共客户」后全员可见，管理员始终可见全部。</div>
         <div class="card panel"><table><thead><tr><th>姓名</th><th>邮箱</th><th>模块权限</th><th>允许登录</th><th>管理员</th><th>操作</th></tr></thead><tbody id="tb-employees"></tbody></table><div class="empty" id="em-employees">暂无员工，点右上角新增</div></div>
       </section>
 
@@ -540,7 +540,7 @@
           <div class="panel-title"><span class="bar"></span>网站名称</div>
           <div class="field"><label>当前名称（管理后台与客户商城同步显示）</label><input id="setSiteName" placeholder="如：我的工作台"></div>
           <button class="btn" id="saveSiteName">保存网站名称</button>
-          <div class="lock-note">名称保存在 Supabase 的 app_settings 表，所有员工和客户页面共享。需管理员权限。</div>
+          <div class="lock-note">名称保存在系统配置中，所有员工和客户页面共享。需管理员权限。</div>
         </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>管理员账户</div>
@@ -550,14 +550,14 @@
             <button class="btn ghost" id="acctPwdBtn" style="display:none">修改密码</button>
             <button class="btn ghost" id="acctLogoutBtn" style="display:none">退出登录</button>
           </div>
-          <div class="lock-note">管理员账户由 Supabase Auth 管理：登录后才能新增/编辑客户、产品、供应商和房间。聊天室对访客保持开放。<br>忘记密码可用登录框里的「忘记密码？」通过邮箱重置（需先在 Supabase 后台配置重定向地址）。</div>
+          <div class="lock-note">管理员账户由系统统一管理：登录后才能新增/编辑客户、产品、供应商和房间。聊天室对访客保持开放。<br>忘记密码可用登录框里的「忘记密码？」通过邮箱重置（需先在系统配置里设置回调地址）。</div>
         </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>默认系统管理员</div>
           <p style="font-size:13px;line-height:1.9">超级管理员账号：<b id="setDefaultAdmin">2339928400@qq.com</b><br>
           权限：可见全部模块（房间 / 客户 / 产品 / 供应商 / 订单 / 售后 / 获客），并可查看全部客户（含其他员工的私有客户）。<br>
           初始密码由部署脚本 <b>chatroom/default-admin.sql</b> 随机生成，执行时会打印在 SQL Editor 输出里；首次登录后请点「修改密码」改成自己的密码。</p>
-          <div class="lock-note">新增普通员工：在「员工管理」里登记邮箱（需与 Supabase Auth 账号一致），再分配模块权限。员工默认只能看到自己创建的客户，勾选「公共客户」后全员可见。</div>
+          <div class="lock-note">新增普通员工：在「员工管理」里登记邮箱（需与系统登录账号一致），再分配模块权限。员工默认只能看到自己创建的客户，勾选「公共客户」后全员可见。</div>
         </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>当前身份</div>
@@ -565,7 +565,7 @@
         </div>
         <div class="card panel">
           <div class="panel-title"><span class="bar"></span>权限机制说明</div>
-          <div class="notice">管理模块用 <b>Supabase Auth + RLS 行级策略</b>强制保护：服务端校验，前端绕过无效。群主删消息仍用<b>轻量口令制</b>（本机校验，防误发不防恶意）。<br>房间列表对所有访客可见（否则客户无法进房聊天），但新建/修改/删除房间需管理员登录。</div>
+          <div class="notice">管理模块用 <b>服务端身份校验 + 行级权限策略</b>强制保护：服务端校验，前端绕过无效。群主删消息仍用<b>轻量口令制</b>（本机校验，防误发不防恶意）。<br>房间列表对所有访客可见（否则客户无法进房聊天），但新建/修改/删除房间需管理员登录。</div>
         </div>
       </section>
     </div>
@@ -703,7 +703,7 @@
       '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="admin@example.com"></div>' +
       '<div class="field"><label>密码</label><input id="au_pass" type="password" placeholder="' + (recovery ? '新密码（至少6位）' : '密码') + '"></div>' +
       (recovery ? '<div class="field"><label>确认新密码</label><input id="au_pass2" type="password" placeholder="再输入一次"></div>' : '') +
-      (recovery ? '' : '<div class="lock-note" style="margin:0 0 14px">默认系统管理员：<b>2339928400@qq.com</b><br>初始密码由部署脚本生成，请查看 Supabase SQL Editor 执行结果。</div>') +
+      (recovery ? '' : '<div class="lock-note" style="margin:0 0 14px">默认系统管理员：<b>2339928400@qq.com</b><br>初始密码由部署脚本生成，请查看初始化脚本的执行结果。</div>') +
       '<div class="modal-foot">' +
       '<button class="btn ghost" id="mCancel">取消</button>' +
       (recovery ? '' : '<button class="btn ghost" id="mForgot">忘记密码？</button>') +
@@ -734,7 +734,7 @@
   }
   function openForgotModal() {
     openModal('<h3>重置密码</h3>' +
-      '<div class="notice" style="margin-bottom:14px">输入管理员邮箱，Supabase 会发一封重置链接。点击链接后回来设置新密码。<br>需先在 Supabase 后台 Authentication → URL Configuration 把本站地址加入 Redirect URLs。</div>' +
+      '<div class="notice" style="margin-bottom:14px">输入管理员邮箱，系统会发一封重置链接。点击链接后回来设置新密码。<br>需先在系统配置里把本站地址加入允许跳转的地址列表。</div>' +
       '<div class="field"><label>邮箱</label><input id="au_email" type="email" placeholder="admin@example.com"></div>' +
       '<div class="modal-foot"><button class="btn ghost" id="mCancel">返回</button><button class="btn" id="mSave">发送重置邮件</button></div>');
     $('mCancel').onclick = function () { openLoginModal(false); };
@@ -1027,7 +1027,7 @@
   function fmtSize(b) { if (!b) return '0 B'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
 
   function initClient() {
-    if (typeof window.supabase === 'undefined') { toast('Supabase SDK 加载失败'); return false; }
+    if (typeof window.supabase === 'undefined') { toast('服务连接失败，请刷新重试'); return false; }
     if (supabase) return true;
     supabase = window.supabase.createClient(cfg.url, cfg.key, {
       auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
@@ -1506,7 +1506,7 @@
         q.then(function (res) {
           saveBtn.disabled = false; saveBtn.textContent = '保存';
           if (res.error) {
-            toast(/images/.test(res.error.message) ? '保存失败：请先在 Supabase 执行 product-images.sql' : '保存失败：' + res.error.message);
+            toast(/images/.test(res.error.message) ? '保存失败：请先初始化图片存储功能' : '保存失败：' + res.error.message);
             return;
           }
           closeModal(); toast('已保存'); if (t === 'customers') loadTagDict(); loadTable(t); refreshCounts();
@@ -1878,7 +1878,7 @@
     var edit = !!row, mods = row && row.modules ? row.modules : [];
     openModal('<h3>' + (edit ? '编辑员工' : '新增员工') + '</h3>' +
       '<div class="field"><label>姓名</label><input id="em_name" value="' + esc(edit ? (row.name || '') : '') + '"></div>' +
-      '<div class="field"><label>邮箱（必须与 Supabase Auth 账号一致）*</label><input id="em_email" type="email" value="' + esc(edit ? row.email : '') + '" placeholder="user@example.com"></div>' +
+      '<div class="field"><label>邮箱（必须与系统登录账号一致）*</label><input id="em_email" type="email" value="' + esc(edit ? row.email : '') + '" placeholder="user@example.com"></div>' +
       '<div class="field"><label>模块权限</label><div class="check-grid">' + MODULES.map(function (m) {
         return '<label><input type="checkbox" data-module="' + m.k + '"' + (mods.indexOf(m.k) >= 0 ? ' checked' : '') + '> ' + m.l + '</label>';
       }).join('') + '</div></div>' +
