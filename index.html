@@ -173,6 +173,47 @@
   .guide-panel.collapsed .guide-body { display:none; }
   .guide-panel.collapsed .guide-head .arw { transform:rotate(-90deg); }
   .guide-panel .gp-tip { margin-left:auto; font-size:11.5px; color:var(--muted); font-weight:400; }
+  /* ---- 客户画像 + 标签 ---- */
+  .tagbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .tagbar .lbl { font-size:12px; color:var(--muted); margin-right:2px; }
+  .tagchip { border:1px solid var(--line); background:#fff; border-radius:16px; padding:5px 13px; font-size:12px; cursor:pointer; color:var(--ink); display:inline-flex; align-items:center; gap:6px; }
+  .tagchip:hover { border-color:var(--accent); }
+  .tagchip.on { background:var(--purple); color:#fff; border-color:var(--purple); }
+  .tagchip .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .tagchip.on .dot { box-shadow:0 0 0 1px rgba(255,255,255,.7); }
+  .tagbar .mgr { margin-left:auto; font-size:12px; color:var(--accent); background:none; border:none; cursor:pointer; padding:5px 8px; }
+  .tagbar .mgr:hover { text-decoration:underline; }
+  .ctag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; color:#fff; margin:2px 4px 2px 0; white-space:nowrap; }
+  .field-group { margin:18px 0 6px; padding:7px 11px; background:var(--soft); border-radius:7px; font-size:12.5px; font-weight:600; color:var(--deep); }
+  .field-group:first-child { margin-top:0; }
+  .tagpick { display:flex; flex-wrap:wrap; gap:7px; padding:9px; border:1px solid var(--line); border-radius:9px; min-height:40px; }
+  .tagpick .pick { border:1px solid var(--line); background:#fff; border-radius:15px; padding:5px 11px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; user-select:none; }
+  .tagpick .pick.sel { border-color:var(--purple); background:var(--soft); color:var(--deep); font-weight:600; }
+  .tagpick .pick .dot { width:8px; height:8px; border-radius:50%; }
+  .tagpick .newtag { border:1px dashed var(--line); color:var(--muted); }
+  .tagpick .newtag:hover { border-color:var(--accent); color:var(--accent); }
+  .persona-card { line-height:1.7; }
+  .persona-card .pc-head { display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  .persona-card .pc-avatar { width:46px; height:46px; border-radius:12px; background:var(--soft); color:var(--purple); font-size:19px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .persona-card .pc-name { font-size:17px; font-weight:700; }
+  .persona-card .pc-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+  .persona-card .pc-tags { margin-left:auto; text-align:right; }
+  .persona-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px 20px; }
+  .persona-grid .pi { border-bottom:1px dashed var(--line); padding-bottom:8px; }
+  .persona-grid .pi.full { grid-column:1 / -1; }
+  .persona-grid .pi .k { font-size:11.5px; color:var(--muted); }
+  .persona-grid .pi .v { font-size:13.5px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
+  .persona-grid .pi .v.empty { color:var(--muted); }
+  .tagmgr-row { display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line); font-size:13px; }
+  .tagmgr-row .sw { width:22px; height:22px; border-radius:6px; border:1px solid var(--line); cursor:pointer; flex:0 0 auto; }
+  .tagmgr-row .nm { font-weight:600; min-width:90px; }
+  .tagmgr-row .ca { color:var(--muted); font-size:11.5px; }
+  .tagmgr-row .sp { margin-left:auto; }
+  .tagmgr-row button { border:none; background:none; color:var(--accent); cursor:pointer; font-size:12px; padding:3px 6px; }
+  .tagmgr-row button.del { color:var(--red); }
+  .tagmgr-add { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .tagmgr-add input[type=text] { flex:1; min-width:120px; }
+  .tagmgr-add input[type=color] { width:44px; height:38px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
   .guide-lead { background:linear-gradient(135deg,#f3edfb,#eef4fb); border:1px solid #e4d9f5; border-radius:10px; padding:12px 15px; font-size:12.5px; line-height:1.75; color:#5a4a72; margin-bottom:16px; }
   .guide-lead b { color:var(--deep); }
   .kw-list { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 2px; }
@@ -394,7 +435,10 @@
             <div class="script-grid" id="guideGrid"></div>
           </div>
         </div>
-        <div class="card panel"><table><thead><tr><th>客户</th><th>公司</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div></div>
+        <div class="card panel">
+          <div class="tagbar" id="tagBar"><span class="lbl">标签筛选</span><span id="tagChips"></span><button class="mgr" id="tagMgrBtn">⚙ 管理标签</button></div>
+          <table><thead><tr><th>客户</th><th>公司</th><th>标签 / 画像</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div>
+        </div>
       </section>
 
       <section class="view" id="view-products">
@@ -493,6 +537,7 @@
   var authUser = null;
   var siteName = 'AI 获客工作台', currentEmail = '', isAdminUser = false, userModules = [];
   var supplierOptions = [];
+  var tagDict = [], tagFilter = '', customerRowsCache = [];
   var REDIRECT_TO = window.location.origin + window.location.pathname;
 
   function decodeStr(b64, key) {
@@ -950,15 +995,29 @@
   var SCHEMA = {
     customers: {
       fields: [
+        { k:'_g1', l:'基本信息', t:'group' },
         { k:'name', l:'客户名 *', t:'text' }, { k:'company', l:'公司', t:'text' },
         { k:'phone', l:'电话', t:'text' }, { k:'channel', l:'来源', t:'select', o:['短视频','搜索','社群','转介绍','闲鱼','服务包咨询','外包平台','免费诊断','小红书','其他'] },
         { k:'stage', l:'阶段', t:'select', o:['新线索','跟进中','已报价','已成交','已流失'] },
-        { k:'intent_score', l:'意向分(0-100)', t:'number' }, { k:'note', l:'备注', t:'textarea' },
-        { k:'next_follow', l:'下次跟进', t:'date' }, { k:'is_public', l:'公共客户（其他员工可见）', t:'check' }
+        { k:'intent_score', l:'意向分(0-100)', t:'number' }, { k:'next_follow', l:'下次跟进', t:'date' },
+        { k:'is_public', l:'公共客户（其他员工可见）', t:'check' },
+        { k:'_g2', l:'客户标签', t:'group' },
+        { k:'tags', l:'标签（点击选择，可多选）', t:'tags' },
+        { k:'_g3', l:'客户画像', t:'group' },
+        { k:'industry', l:'行业 / 领域', t:'text' },
+        { k:'company_size', l:'公司规模', t:'select', o:['','1-10人','11-50人','51-200人','201-1000人','1000人以上'] },
+        { k:'role', l:'决策角色', t:'select', o:['','决策人','影响者','使用者','采购','其他'] },
+        { k:'customer_level', l:'客户分级', t:'select', o:['','A-核心','B-重点','C-普通','D-观察'] },
+        { k:'budget', l:'预算范围', t:'text' },
+        { k:'pain_points', l:'核心痛点', t:'textarea' },
+        { k:'interests', l:'兴趣 / 关注点', t:'textarea' },
+        { k:'persona_summary', l:'画像摘要', t:'textarea' },
+        { k:'_g4', l:'跟进记录', t:'group' },
+        { k:'note', l:'备注', t:'textarea' }
       ],
       cols: [
-        { k:'name', l:'客户' }, { k:'company', l:'公司' }, { k:'channel', l:'来源' },
-        { k:'stage', l:'阶段', tag:true }, { k:'intent_score', l:'意向分' }, { k:'next_follow', l:'下次跟进', date:true }, { k:'is_public', l:'公共', check:true }
+        { k:'name', l:'客户' }, { k:'company', l:'公司' }, { k:'tags', l:'标签 / 画像', tags:true },
+        { k:'channel', l:'来源' }, { k:'stage', l:'阶段', tag:true }, { k:'intent_score', l:'意向分' }, { k:'next_follow', l:'下次跟进', date:true }, { k:'is_public', l:'公共', check:true }
       ]
     },
     products: {
@@ -1005,6 +1064,11 @@
         var rows = res.data || [];
         if (res.error) { em.textContent = '读取失败：' + res.error.message; em.style.display = 'block'; return; }
         if (searchTerm) rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(searchTerm) >= 0; });
+        if (t === 'customers') {
+          customerRowsCache = rows;
+          if (tagFilter) rows = rows.filter(function (r) { return (r.tags || []).indexOf(tagFilter) >= 0; });
+          renderTagChips();
+        }
         em.style.display = rows.length ? 'none' : 'block';
         var sc = SCHEMA[t];
         rows.forEach(function (r) {
@@ -1020,11 +1084,22 @@
             else if (c.money) v = '¥' + Number(v || 0).toLocaleString();
             else if (c.check) v = v ? '是' : '否';
             else if (c.tag) v = '<span class="tag ' + (v === '已成交' || v === '在售' || v === '合作中' ? 'green' : v === '已流失' || v === '已终止' || v === '下架' ? 'red' : '') + '">' + esc(v) + '</span>';
+            else if (c.tags) {
+              var tags = r.tags || [];
+              v = tags.map(function (tg) {
+                var d = tagDict.filter(function (x) { return x.name === tg; })[0];
+                return '<span class="ctag" style="background:' + esc(d ? d.color : '#8b8b9a') + '">' + esc(tg) + '</span>';
+              }).join('') || '<span style="color:var(--muted)">—</span>';
+              if (r.persona_summary) v += '<div style="font-size:11px;color:var(--muted);margin-top:4px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.persona_summary) + '</div>';
+            }
             else v = esc(v);
             html += '<td data-label="' + c.l + '">' + (v === '' || v === null || v === undefined ? '—' : v) + '</td>';
           });
-          html += '<td data-label="操作"><div class="rowacts"><button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
+          html += '<td data-label="操作"><div class="rowacts">' +
+            (t === 'customers' ? '<button class="btn ghost sm act-persona">画像</button>' : '') +
+            '<button class="btn ghost sm act-edit">编辑</button><button class="btn danger sm act-del">删</button></div></td>';
           tr.innerHTML = html;
+          if (t === 'customers') tr.querySelector('.act-persona').onclick = function () { openPersonaCard(r); };
           tr.querySelector('.act-edit').onclick = function () { openForm(t, r); };
           tr.querySelector('.act-del').onclick = function () {
             if (!confirm('确认删除这条记录？')) return;
@@ -1034,16 +1109,26 @@
         });
       });
     }
-    if (t === 'products') loadSupplierOptions(go); else go();
+    if (t === 'products') loadSupplierOptions(go);
+    else if (t === 'customers') loadTagDict(go);
+    else go();
   }
   function openForm(t, row, prefill) {
     var sc = SCHEMA[t], title = (row ? '编辑' : '新增') + ({ customers:'客户', products:'产品', suppliers:'供应商' }[t]);
     var html = '<h3>' + title + '</h3>';
     var imageKey = null;
+    var selectedTags = [];
     sc.fields.forEach(function (f) {
+      if (f.t === 'group') { html += '<div class="field-group">' + esc(f.l) + '</div>'; return; }
       var v = row && row[f.k] != null ? row[f.k] : (prefill && prefill[f.k] != null ? prefill[f.k] : '');
       html += '<div class="field"><label>' + f.l + (f.t === 'images' ? ' <span style="font-weight:400;color:var(--muted);font-size:11px">（可多选 / Ctrl+V 粘贴 / ↑↓ 调整顺序）</span>' : '') + '</label>';
-      if (f.t === 'images') {
+      if (f.t === 'tags') {
+        selectedTags = Array.isArray(v) ? v.slice() : (typeof v === 'string' && v ? v.split(',') : []);
+        html += '<div class="tagpick" id="f_tags">' + tagDict.map(function (tg) {
+          return '<span class="pick' + (selectedTags.indexOf(tg.name) >= 0 ? ' sel' : '') + '" data-tg="' + esc(tg.name) + '"><i class="dot" style="background:' + esc(tg.color) + '"></i>' + esc(tg.name) + '</span>';
+        }).join('') + '<span class="pick newtag" id="f_tagNew">+ 新建标签</span></div>';
+      }
+      else if (f.t === 'images') {
         imageKey = f.k;
         html += '<div class="img-field"><div class="img-list" id="fimgList"></div>' +
                 '<span id="fimgEmpty" style="font-size:12px;color:var(--muted)">暂无图片，可多选或 Ctrl+V 粘贴</span>' +
@@ -1075,6 +1160,32 @@
     html += '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>';
     openModal(html);
     $('mCancel').onclick = closeModal;
+    if (t === 'customers' && $('f_tags')) {
+      var tagBox = $('f_tags');
+      tagBox.querySelectorAll('.pick[data-tg]').forEach(function (el) {
+        el.onclick = function () {
+          var nm = el.getAttribute('data-tg'), i = selectedTags.indexOf(nm);
+          if (i >= 0) selectedTags.splice(i, 1); else selectedTags.push(nm);
+          el.classList.toggle('sel');
+        };
+      });
+      $('f_tagNew').onclick = function () {
+        var nm = prompt('新标签名称：'); if (!nm) return;
+        nm = nm.trim(); if (!nm) return;
+        if (selectedTags.indexOf(nm) >= 0) { toast('已选中该标签'); return; }
+        supabase.from('customer_tags').insert({ name: nm, color: '#6b46a8', category: '自定义', created_by: currentEmail }).then(function (res) {
+          if (res.error && !/duplicate|unique/i.test(res.error.message || '')) { toast('新建失败：' + res.error.message); return; }
+          tagDict.push({ name: nm, color: '#6b46a8', category: '自定义' });
+          selectedTags.push(nm);
+          var el = document.createElement('span');
+          el.className = 'pick sel'; el.setAttribute('data-tg', nm);
+          el.innerHTML = '<i class="dot" style="background:#6b46a8"></i>' + esc(nm);
+          el.onclick = function () { var i = selectedTags.indexOf(nm); if (i >= 0) selectedTags.splice(i, 1); else selectedTags.push(nm); el.classList.toggle('sel'); };
+          tagBox.insertBefore(el, $('f_tagNew'));
+          toast('已新建并选中标签');
+        });
+      };
+    }
     if (t === 'products' && $('f_note')) {
       var ta = $('f_note'), pv = $('f_note_preview');
       function wrap(before, after) {
@@ -1195,13 +1306,14 @@
     $('mSave').onclick = function () {
       var obj = {};
       sc.fields.forEach(function (f) {
-        if (f.t === 'images') return;
+        if (f.t === 'images' || f.t === 'group' || f.t === 'tags') return;
         var el = $('f_' + f.k);
         if (!el) return;
         if (f.t === 'check') obj[f.k] = !!el.checked;
         else if (f.t === 'supplier') obj[f.k] = el.value || null;
         else obj[f.k] = f.t === 'number' ? (Number(el.value) || 0) : el.value.trim();
       });
+      if (t === 'customers') obj.tags = selectedTags.slice();
       if (!row) {
         if (t === 'customers') obj.owner_email = currentEmail;
         if (['products','suppliers'].indexOf(t) >= 0) obj.created_by = currentEmail;
@@ -1220,7 +1332,7 @@
             toast(/images/.test(res.error.message) ? '保存失败：请先在 Supabase 执行 product-images.sql' : '保存失败：' + res.error.message);
             return;
           }
-          closeModal(); toast('已保存'); loadTable(t); refreshCounts();
+          closeModal(); toast('已保存'); if (t === 'customers') loadTagDict(); loadTable(t); refreshCounts();
         }).catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = '保存'; toast('保存失败：' + (e.message || e)); });
       }
       var queue = imageItems.filter(function (x) { return x.file && !x.url; }), qi = 0;
@@ -1237,6 +1349,134 @@
       uploadNext();
     };
   }
+
+  // ---------- 客户画像 + 标签管理 ----------
+  function loadTagDict(cb) {
+    supabase.from('customer_tags').select('*').order('sort_order', { ascending: true }).then(function (res) {
+      if (!res.error) tagDict = res.data || [];
+      else toast('标签字典读取失败：' + res.error.message);
+      if (cb) cb();
+    }).catch(function () { if (cb) cb(); });
+  }
+  function tagColor(name) {
+    var d = tagDict.filter(function (x) { return x.name === name; })[0];
+    return d ? d.color : '#8b8b9a';
+  }
+  function renderTagChips() {
+    var box = $('tagChips'); if (!box) return;
+    var used = {};
+    customerRowsCache.forEach(function (r) { (r.tags || []).forEach(function (t) { used[t] = 1; }); });
+    tagDict.forEach(function (t) { if (used[t.name]) used[t.name] = t; });
+    var html = '<span class="tagchip' + (tagFilter === '' ? ' on' : '') + '" data-tf="">全部</span>';
+    tagDict.forEach(function (t) {
+      if (!used[t.name]) return;
+      html += '<span class="tagchip' + (tagFilter === t.name ? ' on' : '') + '" data-tf="' + esc(t.name) + '"><i class="dot" style="background:' + esc(t.color) + '"></i>' + esc(t.name) + '</span>';
+    });
+    box.innerHTML = html;
+    box.querySelectorAll('.tagchip').forEach(function (el) {
+      el.onclick = function () {
+        tagFilter = el.getAttribute('data-tf') || '';
+        renderTagChips();
+        if (SCHEMA.customers) loadTable('customers');
+      };
+    });
+  }
+  function openPersonaCard(r) {
+    function row(k, v, full, raw) {
+      return '<div class="pi' + (full ? ' full' : '') + '"><div class="k">' + k + '</div><div class="v' + (v || raw ? '' : ' empty') + '">' + (raw || (v ? esc(v) : '未填写')) + '</div></div>';
+    }
+    var tags = (r.tags || []).map(function (t) {
+      return '<span class="ctag" style="background:' + esc(tagColor(t)) + '">' + esc(t) + '</span>';
+    }).join('') || '<span style="color:var(--muted);font-size:12px">未打标签</span>';
+    var level = r.customer_level ? '<span class="tag ' + (/^A/.test(r.customer_level) ? 'green' : /^D/.test(r.customer_level) ? 'red' : '') + '">' + esc(r.customer_level) + '</span>' : '';
+    var html = '<div class="persona-card">' +
+      '<div class="pc-head"><div class="pc-avatar">' + esc((r.name || '?').slice(0, 1)) + '</div>' +
+      '<div><div class="pc-name">' + esc(r.name || '未命名客户') + '</div><div class="pc-sub">' + esc(r.company || '—') + (r.phone ? ' · ' + esc(r.phone) : '') + '</div></div>' +
+      '<div class="pc-tags">' + tags + '</div></div>' +
+      '<div class="persona-grid">' +
+        row('行业 / 领域', r.industry) + row('公司规模', r.company_size) +
+        row('决策角色', r.role) + row('客户分级', '', false, level) +
+        row('预算范围', r.budget) + row('来源 / 阶段', (r.channel || '—') + ' · ' + (r.stage || '—')) +
+        row('核心痛点', r.pain_points, true) +
+        row('兴趣 / 关注点', r.interests, true) +
+        row('画像摘要', r.persona_summary, true) +
+        row('跟进备注', r.note, true) +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn ghost" id="pcClose">关闭</button><button class="btn" id="pcEdit">编辑画像</button></div></div>';
+    openModal('<h3>客户画像</h3>' + html);
+    $('pcClose').onclick = closeModal;
+    $('pcEdit').onclick = function () { closeModal(); openForm('customers', r); };
+  }
+  function openTagManager() {
+    function render() {
+      var rows = tagDict.map(function (t) {
+        return '<div class="tagmgr-row">' +
+          '<input type="color" class="sw" value="' + esc(t.color) + '" data-sw="' + esc(t.id) + '" title="改颜色">' +
+          '<span class="nm">' + esc(t.name) + '</span><span class="ca">' + esc(t.category || '未分类') + '</span>' +
+          '<span class="sp"><button data-edit="' + esc(t.id) + '">重命名</button><button class="del" data-del="' + esc(t.id) + '">删除</button></span></div>';
+      }).join('') || '<div style="color:var(--muted);font-size:12px;padding:10px 0">暂无标签，下面新建</div>';
+      var html = '<h3>标签管理</h3><div style="font-size:12px;color:var(--muted);margin-bottom:10px">标签团队共享，可改颜色、重命名、删除。删除不会改动已有客户，但会移除其该标签的显示。</div>' +
+        '<div id="tagMgrList">' + rows + '</div>' +
+        '<div class="tagmgr-add"><input type="text" id="tgName" placeholder="新标签名称"><input type="text" id="tgCat" placeholder="分类（如：身份/意向/行业）" style="max-width:170px"><input type="color" id="tgColor" value="#6b46a8"><button class="btn" id="tgAdd">添加</button></div>' +
+        '<div class="modal-foot"><button class="btn ghost" id="tgClose">完成</button></div>';
+      openModal(html);
+      $('tgClose').onclick = function () { closeModal(); renderTagChips(); loadTable('customers'); };
+      $('tgAdd').onclick = function () {
+        var nm = $('tgName').value.trim(); if (!nm) { toast('请输入标签名称'); return; }
+        if (tagDict.some(function (x) { return x.name === nm; })) { toast('标签已存在'); return; }
+        supabase.from('customer_tags').insert({ name: nm, category: $('tgCat').value.trim(), color: $('tgColor').value, created_by: currentEmail }).then(function (res) {
+          if (res.error) { toast('添加失败：' + res.error.message); return; }
+          toast('已添加标签'); loadTagDict(render);
+        });
+      };
+      $('tagMgrList').querySelectorAll('[data-sw]').forEach(function (el) {
+        el.onchange = function () {
+          var id = el.getAttribute('data-sw');
+          supabase.from('customer_tags').update({ color: el.value }).eq('id', id).then(function (res) {
+            if (res.error) toast('改色失败：' + res.error.message); else loadTagDict(render);
+          });
+        };
+      });
+      $('tagMgrList').querySelectorAll('[data-edit]').forEach(function (el) {
+        el.onclick = function () {
+          var id = el.getAttribute('data-edit'), t = tagDict.filter(function (x) { return x.id === id; })[0];
+          var nn = prompt('重命名标签（同步更新所有客户）：', t.name); if (!nn || nn === t.name) return;
+          nn = nn.trim(); if (!nn) return;
+          supabase.from('customer_tags').update({ name: nn }).eq('id', id).then(function (res) {
+            if (res.error) { toast('重命名失败：' + res.error.message); return; }
+            // RPC 全量同步客户 tags（绕开 RLS 与分页限制）
+            supabase.rpc('wb_tag_rename', { old_name: t.name, new_name: nn }).then(function (r2) {
+              if (r2.error) toast('标签已改名，但客户同步失败：' + r2.error.message);
+              loadTagDict(render); refreshTagFilterState();
+              toast('已重命名' + (r2.data != null ? '，同步 ' + r2.data + ' 位客户' : ''));
+            });
+          });
+        };
+      });
+      $('tagMgrList').querySelectorAll('[data-del]').forEach(function (el) {
+        el.onclick = function () {
+          var id = el.getAttribute('data-del'), t = tagDict.filter(function (x) { return x.id === id; })[0];
+          if (!confirm('删除标签「' + t.name + '」？将同步从所有客户移除该标签。')) return;
+          supabase.from('customer_tags').delete().eq('id', id).then(function (res) {
+            if (res.error) { toast('删除失败：' + res.error.message); return; }
+            supabase.rpc('wb_tag_remove', { tag_name: t.name }).then(function (r2) {
+              if (r2.error) toast('标签已删除，但客户同步失败：' + r2.error.message);
+              loadTagDict(render); refreshTagFilterState();
+              toast('已删除' + (r2.data != null ? '，同步 ' + r2.data + ' 位客户' : ''));
+            });
+          });
+        };
+      });
+    }
+    render();
+  }
+  function refreshTagFilterState() {
+    if (tagFilter && !tagDict.some(function (x) { return x.name === tagFilter; })) tagFilter = '';
+    renderTagChips();
+    if (SCHEMA.customers) loadTable('customers');
+  }
+  $('tagMgrBtn').onclick = function () { if (requireAuth()) openTagManager(); };
+
   document.querySelectorAll('[data-add]').forEach(function (el) {
     el.onclick = function () {
       var t = el.getAttribute('data-add');
