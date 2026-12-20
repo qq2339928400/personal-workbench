@@ -214,6 +214,15 @@
   .tagmgr-add { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
   .tagmgr-add input[type=text] { flex:1; min-width:120px; }
   .tagmgr-add input[type=color] { width:44px; height:38px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  /* ---- 模块 tab 分页（列表 / 引导）---- */
+  .mod-tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .mod-tabs .mt { border:none; background:none; padding:11px 20px; font-size:13.5px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; font-family:inherit; }
+  .mod-tabs .mt:hover { color:var(--accent); }
+  .mod-tabs .mt.on { color:var(--purple); font-weight:600; border-bottom-color:var(--purple); }
+  .mtab-pane { display:none; }
+  .mtab-pane.on { display:block; }
+  .guide-lead { padding:14px 18px; background:var(--soft); border-radius:10px; font-size:13px; line-height:1.7; margin-bottom:14px; }
+  .guide-tip { font-size:12px; color:var(--muted); margin:0 0 12px; }
   .guide-lead { background:linear-gradient(135deg,#f3edfb,#eef4fb); border:1px solid #e4d9f5; border-radius:10px; padding:12px 15px; font-size:12.5px; line-height:1.75; color:#5a4a72; margin-bottom:16px; }
   .guide-lead b { color:var(--deep); }
   .kw-list { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 2px; }
@@ -416,34 +425,55 @@
       </section>
 
       <section class="view" id="view-customers">
-        <div class="vhead"><div><h2>客户管理</h2><p>线索来源、阶段与意向分，持续维系</p></div><button class="btn" data-add="customers">+ 新增客户</button></div>
-        <div class="card panel guide-panel" id="guidePanel">
-          <div class="guide-head" id="guideToggle"><h3><span class="bar" style="width:3px;height:15px;background:var(--accent);border-radius:2px;display:inline-block"></span>找客户引导 · 主动挖需求</h3><span class="gp-tip">点标题展开 / 收起 · 按引导挖到线索后可一键登记</span><span class="arw">▼</span></div>
-          <div class="guide-body">
-            <div class="guide-lead">核心思路：<b>不要等客户来问，主动去他们「抱怨」和「搜索」的地方挖。</b>软件需求往往藏在「不会用、装不上、搞不定」的缝隙里。按下面方法找到线索，点「登记为线索」直接存入客户台账。</div>
-            <div class="notice" style="margin-bottom:16px"><b>合规底线：</b>只做公开信息的人工浏览与内容承接，不自动抓取、不批量私信、不碰违法违规需求。示例话术复制后请替换成自己的真实产品信息。</div>
-            <div class="script-bar">
-              <button class="fbtn on" data-gf="all">全部</button>
-              <button class="fbtn" data-gf="platform">平台挖需求</button>
-              <button class="fbtn" data-gf="package">服务包承接</button>
-              <button class="fbtn" data-gf="outsource">外包平台</button>
-              <button class="fbtn" data-gf="b2b">B端诊断</button>
-              <button class="fbtn" data-gf="content">内容获客</button>
-              <button class="fbtn" data-gf="filter">线索筛选</button>
-              <span class="cnt" id="guideCnt"></span>
-            </div>
-            <div class="script-grid" id="guideGrid"></div>
+        <div class="vhead"><div><h2>客户管理</h2><p>线索挖掘、画像标签与持续维系</p></div><button class="btn" data-add="customers">+ 新增客户</button></div>
+        <div class="mod-tabs" data-modtabs="customers">
+          <button class="mt on" data-mtab="list">客户列表</button>
+          <button class="mt" data-mtab="guide">如何找客户</button>
+        </div>
+        <div class="mtab-pane on" id="pane-customers-list">
+          <div class="card panel">
+            <div class="tagbar" id="tagBar"><span class="lbl">标签筛选</span><span id="tagChips"></span><button class="mgr" id="tagMgrBtn">⚙ 管理标签</button></div>
+            <table><thead><tr><th>客户</th><th>公司</th><th>标签 / 画像</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div>
           </div>
         </div>
-        <div class="card panel">
-          <div class="tagbar" id="tagBar"><span class="lbl">标签筛选</span><span id="tagChips"></span><button class="mgr" id="tagMgrBtn">⚙ 管理标签</button></div>
-          <table><thead><tr><th>客户</th><th>公司</th><th>标签 / 画像</th><th>来源</th><th>阶段</th><th>意向分</th><th>下次跟进</th><th>公共</th><th>操作</th></tr></thead><tbody id="tb-customers"></tbody></table><div class="empty" id="em-customers">暂无客户，点右上角新增</div>
+        <div class="mtab-pane" id="pane-customers-guide">
+          <div class="guide-lead">核心思路：<b>不要等客户来问，主动去他们「抱怨」和「搜索」的地方挖。</b>软件需求往往藏在「不会用、装不上、搞不定」的缝隙里。按下面方法找到线索，点「登记为线索」直接存入客户台账。</div>
+          <div class="notice" style="margin-bottom:16px"><b>合规底线：</b>只做公开信息的人工浏览与内容承接，不自动抓取、不批量私信、不碰违法违规需求。示例话术复制后请替换成自己的真实产品信息。</div>
+          <div class="script-bar">
+            <button class="fbtn on" data-gf="all">全部</button>
+            <button class="fbtn" data-gf="platform">平台挖需求</button>
+            <button class="fbtn" data-gf="package">服务包承接</button>
+            <button class="fbtn" data-gf="outsource">外包平台</button>
+            <button class="fbtn" data-gf="b2b">B端诊断</button>
+            <button class="fbtn" data-gf="content">内容获客</button>
+            <button class="fbtn" data-gf="filter">线索筛选</button>
+            <span class="cnt" id="guideCnt"></span>
+          </div>
+          <div class="script-grid" id="guideGrid"></div>
         </div>
       </section>
 
       <section class="view" id="view-products">
         <div class="vhead"><div><h2>产品管理</h2><p>图文、价格、分类与销售状态台账</p></div><button class="btn" data-add="products">+ 新增产品</button></div>
-        <div class="card panel"><table><thead><tr><th>图片</th><th>产品名</th><th>编码</th><th>分类</th><th>价格</th><th>供应商</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-products"></tbody></table><div class="empty" id="em-products">暂无产品，点右上角新增</div></div>
+        <div class="mod-tabs" data-modtabs="products">
+          <button class="mt on" data-mtab="list">产品列表</button>
+          <button class="mt" data-mtab="guide">如何选品</button>
+        </div>
+        <div class="mtab-pane on" id="pane-products-list">
+          <div class="card panel"><table><thead><tr><th>图片</th><th>产品名</th><th>编码</th><th>分类</th><th>价格</th><th>供应商</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-products"></tbody></table><div class="empty" id="em-products">暂无产品，点右上角新增</div></div>
+        </div>
+        <div class="mtab-pane" id="pane-products-guide">
+          <div class="guide-lead">核心思路：<b>选品不是「我觉得好卖」，而是「有人正在为这个痛点付钱」。</b>先验证需求与毛利，再上架；优先选能做成「安装部署 + 场景定制 + 长期维护」服务包的产品，把客单价从卖软件抬到卖结果。</div>
+          <div class="notice" style="margin-bottom:16px"><b>选品红线：</b>不碰违法违规、侵权破解、刷单爬数据类软件；转售软件须确认授权与商用许可；不夸大功能、不承诺获客倍数。定价前先算清售后成本。</div>
+          <div class="script-bar" id="pickBar">
+            <button class="fbtn on" data-pf="all">全部</button>
+            <button class="fbtn" data-pf="demand">需求验证</button>
+            <button class="fbtn" data-pf="margin">毛利定价</button>
+            <button class="fbtn" data-pf="package">服务包装配</button>
+            <button class="fbtn" data-pf="listing">上架优化</button>
+          </div>
+          <div class="script-grid" id="pickGrid"></div>
+        </div>
       </section>
 
       <section class="view" id="view-shop">
@@ -470,7 +500,25 @@
 
       <section class="view" id="view-suppliers">
         <div class="vhead"><div><h2>供应商管理</h2><p>联系人、类别与合作状态</p></div><button class="btn" data-add="suppliers">+ 新增供应商</button></div>
-        <div class="card panel"><table><thead><tr><th>供应商</th><th>联系人</th><th>电话</th><th>类别</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-suppliers"></tbody></table><div class="empty" id="em-suppliers">暂无供应商，点右上角新增</div></div>
+        <div class="mod-tabs" data-modtabs="suppliers">
+          <button class="mt on" data-mtab="list">供应商列表</button>
+          <button class="mt" data-mtab="guide">如何管理供应商</button>
+        </div>
+        <div class="mtab-pane on" id="pane-suppliers-list">
+          <div class="card panel"><table><thead><tr><th>供应商</th><th>联系人</th><th>电话</th><th>类别</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb-suppliers"></tbody></table><div class="empty" id="em-suppliers">暂无供应商，点右上角新增</div></div>
+        </div>
+        <div class="mtab-pane" id="pane-suppliers-guide">
+          <div class="guide-lead">核心思路：<b>供应商是配单与交付的地基，管不好会直接吃掉利润和口碑。</b>建立起档案 → 分级 → 备援 → 对账 → 复盘一套节奏，关键品类至少留 2 家备选，避免被单点卡脖子。</div>
+          <div class="notice" style="margin-bottom:16px"><b>合作红线：</b>核验营业执照与授权资质，不进来源不明 / 侵权破解的货；首次合作先小批量试单验质量与交期；付款留凭证、对账留痕，避免口头承诺。</div>
+          <div class="script-bar" id="supBar">
+            <button class="fbtn on" data-sf="all">全部</button>
+            <button class="fbtn" data-sf="onboard">准入建档</button>
+            <button class="fbtn" data-sf="grade">分级备援</button>
+            <button class="fbtn" data-sf="delivery">交付对账</button>
+            <button class="fbtn" data-sf="review">复盘优化</button>
+          </div>
+          <div class="script-grid" id="supGrid"></div>
+        </div>
       </section>
 
       <section class="view" id="view-acquire">
@@ -798,7 +846,129 @@
       renderGuides();
     };
   });
-  $('guideToggle').onclick = function () { $('guidePanel').classList.toggle('collapsed'); };
+  // ---------- 如何选品 / 如何管理供应商 引导 ----------
+  var PICK_GUIDES = [
+    { p:'demand', plat:'需求验证', pc:'sph', kind:'先验证再上架', title:'别凭感觉选品：先找到「有人正在为它付钱」的证据',
+      lead:'选品最大的坑是自我感动。先在闲鱼、小红书、抖音同城搜同行关键词，看别人在卖什么、评论区在问什么。',
+      steps:['搜同行关键词（如「代做图」「进销存系统」「脚本定制」「Bug修复」），记录销量与价格带。','看评论区与私信里的真实问题：「这个怎么用」「能帮我装吗」就是需求信号。','用一张详情页 + 一个咨询入口做预售试水，有 3 个以上真实问价再正式上架。','优先选能绑定自有优势的品（你会部署、会定制、有供应商资源）。'],
+      data:'闲鱼实测：挂「AI 应用定制」3 天 83 条私信，29% 是正经需求——说明需求真实存在，但必须筛选。',
+      script:'看到很多人在问 XX 怎么装、怎么用。我整理了一份选型 + 部署清单，需要的可以留言，我先按你的场景判断是否适用。',
+      cta:'验证通过 → 登记为产品', warn:'只做公开信息浏览与人工承接；不自动抓取、不批量私信、不碰侵权破解类软件。',
+      fill:{ name:'', category:'待验证' } },
+    { p:'margin', plat:'毛利定价', pc:'xy', kind:'算清再报价', title:'把「卖软件」的账算成「卖结果」的账',
+      lead:'很多产品看着毛利高，扣掉售后和自己的时间就白干。定价前先把隐性成本算进去。',
+      steps:['列出完整成本：进货/授权费 + 部署工时 + 售后维护 + 平台抽成。','设最低成交价红线，低于红线的单不接或转介绍。','参考同行价格带，但用「服务内容」而非「软件本身」做差异化定价。','记录每单实际耗时，两个月后回看哪类品真的赚钱。'],
+      data:'远程安装起步 150 元，客户装完不会用 → 转成「部署 + 场景定制 + 维护」后可提到 1000 元，客户反而更愿意付。',
+      script:'这个工具本身不贵，真正值钱的是我帮你装好、配好、用到你的具体业务里，后面有问题也有人管。',
+      cta:'定价完成 → 登记为产品', warn:'不夸大功能、不承诺获客倍数；转售须确认商用授权，避免侵权。',
+      fill:{ name:'', category:'服务包' } },
+    { p:'package', plat:'服务包装配', pc:'dy', kind:'提客单价', title:'把单品拆成「安装 + 定制 + 维护」三层服务包',
+      lead:'客户搜的是「怎么用」，你要卖的是「我帮你用起来」。同样的软件，包装方式不同，客单价差好几倍。',
+      steps:['基础包：远程安装部署 + 账号配置，解决「装不上」。','进阶包：按客户业务场景做定制配置，解决「不会用」。','维护包：长期答疑、版本升级、故障响应，解决「搞不定」。','详情页写清每包包含什么、不包含什么，减少售后扯皮。'],
+      data:'客单价 300 → 1000 的关键不是软件升级，而是补上了「装好到用起来」那一步。',
+      script:'我们有三个方案：只想装好用基础包；要按你的流程配好选进阶包；想长期有人管直接上维护包。',
+      cta:'包装完成 → 登记为产品', warn:'服务承诺写进详情页，量力而行；不做无法交付的过度承诺。',
+      fill:{ name:'', category:'服务包' } },
+    { p:'listing', plat:'上架优化', pc:'sph', kind:'提升转化', title:'详情页决定转化：首图、卖点、配单信息一次到位',
+      lead:'产品上架不是把资料丢进去就完事。首图、多图轮播、卖点文案、供应商关联，每一项都影响客户下单。',
+      steps:['第一张图当首图，放最能说明价值的情景图；后续补细节图做轮播。','标题写客户痛点与结果，不堆砌参数；分类归到客户能找到的位置。','产品备注用富文本插入图文与 Markdown，写清交付内容与交付周期。','关联供应商与网站，方便后续配单；不向商城端暴露供应商信息。'],
+      data:'首图决定客户是否点进来，备注决定客户是否下单——两者都值得花 10 分钟打磨。',
+      script:'详情页把装完长什么样、能帮你做什么都拍出来了，你看完再决定要不要，省得来回问。',
+      cta:'准备好了 → 登记为产品', warn:'图片与文案须真实，不盗用同行素材；不展示供应商内部信息到商城端。',
+      fill:{ name:'', category:'' } }
+  ];
+  var SUP_GUIDES = [
+    { p:'onboard', plat:'准入建档', pc:'dy', kind:'严把入口', title:'先审资质再合作：每家供应商都要有完整档案',
+      lead:'供应商管理从准入开始。来源不明、资质不全的货，再便宜也别进——一次售后就能吃掉十单的利润。',
+      steps:['核验营业执照、品牌授权、可售品类，留扫描件备查。','首次合作先小批量试单，验质量、交期与包装。','在系统里建供应商档案：联系人、电话、类别、状态、网站。','约定退换货与质保条款，付款走可追溯渠道。'],
+      data:'小批量试单成本远低于一次批量翻新——把风险前置，是最省钱的管控。',
+      script:'先按小批量试一单，质量与交期都达标我们再长期合作，这样对你我都稳妥。',
+      cta:'核验通过 → 登记供应商', warn:'不进来源不明 / 侵权破解的货；付款留凭证，避免口头承诺。',
+      fill:{ name:'', category:'待评估', status:'待评估' } },
+    { p:'grade', plat:'分级备援', pc:'xy', kind:'防单点卡脖子', title:'关键品类至少留 2 家，状态分级动态管理',
+      lead:'单一供应商断货、涨价、翻脸，你的交付就停摆。用「合作中 / 待评估 / 已终止」把供应商管起来。',
+      steps:['按品类梳理：每个关键品类至少 2 家可供货，避免独家依赖。','用状态字段标记：合作中 = 主力，待评估 = 备选，已终止 = 淘汰。','主力与备选保持最低限度往来（询价、样品），别等断货才找。','记录各家交期与质量稳定性，作为分级依据。'],
+      data:'一个被卡脖子的爆款，损失的不只是这单，还有客户信任和转介绍。',
+      script:'这个品我们通常备两家源，确保交期稳定。你要的量我能给你明确时间。',
+      cta:'补充备选 → 登记供应商', warn:'分级基于真实交付数据，不靠印象；淘汰要留书面记录。',
+      fill:{ name:'', category:'备选', status:'待评估' } },
+    { p:'delivery', plat:'交付对账', pc:'sph', kind:'留痕可追溯', title:'每单都对得上：交付、序列号、对账一条线',
+      lead:'供应商管理最容易糊的是账和货。交付有记录、序列号可追溯，售后时才查得清责任。',
+      steps:['每笔采购登记：品类、数量、单价、到货时间、对应订单。','涉及设备的记录序列号，与订单 / 售后模块的序列号字段对齐。','按月与供应商对账，核对数量与金额，差异当月解决。','付款与发票一一对应，杜绝跨期糊涂账。'],
+      data:'序列号串起「进货 → 发货 → 售后」，是排查质量问题的关键线索。',
+      script:'这批货的序列号我都登记了，后面有任何问题报序列号就能直接定位。',
+      cta:'建档完成 → 登记供应商', warn:'对账留痕、票据齐全；不替供应商做虚假承诺。',
+      fill:{ name:'', category:'', status:'合作中' } },
+    { p:'review', plat:'复盘优化', pc:'dy', kind:'持续降本', title:'每季度复盘一次：留优汰劣，把成本谈下来',
+      lead:'供应商不是签完就不管。定期用真实数据复盘，才能持续优化成本与质量。',
+      steps:['按季度汇总各家：交付准时率、质量投诉率、价格竞争力、响应态度。','末位淘汰：连续两季垫底的转「已终止」，启动备选。','对主力供应商谈量价：用稳定订单换更好的价格与账期。','把复盘结论回写到供应商状态与备注，方便团队共享。'],
+      data:'稳定订单是最强的议价筹码——集中采购前先算清让利空间。',
+      script:'我们这边量比较稳定，想跟你谈个长期价，也方便你排产。',
+      cta:'复盘后 → 登记供应商', warn:'谈判留书面记录；淘汰按约定执行，避免纠纷。',
+      fill:{ name:'', category:'', status:'合作中' } }
+  ];
+  function renderGuideGrid(list, gridId, prefix, actionLabel, actionFn) {
+    var grid = $(gridId); if (!grid) return;
+    var filter = 'all';
+    grid.innerHTML = list.map(function (g) {
+      var steps = g.steps.map(function (x, i) { return '<div class="sline"><span class="sk">步骤 ' + (i + 1) + '</span><span class="sv">' + esc(x) + '</span></div>'; }).join('');
+      var full = '【' + g.kind + '】' + g.title + '\n核心：' + g.lead + '\n\n' + g.steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') +
+                 (g.data ? '\n\n参考：' + g.data : '') + '\n\n示例话术：' + g.script + '\n引导：' + g.cta + '\n合规：' + g.warn;
+      return '<div class="card scard method-card"><div class="sh"><div class="smeta"><span class="plat ' + g.pc + '">' + esc(g.plat) + '</span><span class="kind">' + esc(g.kind) + '</span></div>' +
+             '<div class="stitle">' + esc(g.title) + '</div><div class="sgoal">' + esc(g.lead) + '</div></div>' +
+             '<div class="sb">' + steps + (g.data ? '<div class="data-note"><b>参考：</b>' + esc(g.data) + '</div>' : '') +
+             '<div class="mstep"><b>示例话术：</b>' + esc(g.script) + '</div><div class="mwarn"><b>合规提示：</b>' + esc(g.warn) + '</div></div>' +
+             '<div class="sf"><span class="cta">' + esc(g.cta) + '</span>' +
+             '<button class="copybtn" data-gcopy="' + esc(full) + '">复制引导</button>' +
+             '<button class="lead-btn" data-' + prefix + '-add="' + esc(JSON.stringify(g.fill)) + '">' + actionLabel + '</button></div></div>';
+    }).join('');
+    grid.querySelectorAll('[data-gcopy]').forEach(function (b) { b.onclick = function () { copyScript(b.getAttribute('data-gcopy')); }; });
+    grid.querySelectorAll('[data-' + prefix + '-add]').forEach(function (b) {
+      b.onclick = function () {
+        if (!requireAuth()) return;
+        var fill = JSON.parse(b.getAttribute('data-' + prefix + '-add'));
+        actionFn(fill);
+      };
+    });
+  }
+  function renderPickGuides() {
+    var f = 'all';
+    document.querySelectorAll('[data-pf]').forEach(function (x) { if (x.classList.contains('on')) f = x.getAttribute('data-pf'); });
+    var list = PICK_GUIDES.filter(function (g) { return f === 'all' || g.p === f; });
+    renderGuideGrid(list, 'pickGrid', 'p', '登记为产品', function (fill) { openForm('products', null, fill); });
+  }
+  function renderSupGuides() {
+    var f = 'all';
+    document.querySelectorAll('[data-sf]').forEach(function (x) { if (x.classList.contains('on')) f = x.getAttribute('data-sf'); });
+    var list = SUP_GUIDES.filter(function (g) { return f === 'all' || g.p === f; });
+    renderGuideGrid(list, 'supGrid', 's', '登记供应商', function (fill) { openForm('suppliers', null, fill); });
+  }
+  document.querySelectorAll('[data-pf]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-pf]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderPickGuides();
+    };
+  });
+  document.querySelectorAll('[data-sf]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-sf]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderSupGuides();
+    };
+  });
+
+  // 模块 tab 分页：列表 / 引导
+  document.querySelectorAll('.mod-tabs').forEach(function (bar) {
+    var mod = bar.getAttribute('data-modtabs');
+    bar.querySelectorAll('.mt').forEach(function (btn) {
+      btn.onclick = function () {
+        var tab = btn.getAttribute('data-mtab');
+        bar.querySelectorAll('.mt').forEach(function (x) { x.classList.toggle('on', x === btn); });
+        document.querySelectorAll('.mtab-pane[id^="pane-' + mod + '-"]').forEach(function (p) {
+          p.classList.toggle('on', p.id === 'pane-' + mod + '-' + tab);
+        });
+      };
+    });
+  });
 
   var SCRIPTS = [
     { p:'content', kind:'短视频内容种草', title:'用客户真实问题做内容，让需求先找到你', goal:'建立需求入口 · 每周 5 条',
@@ -882,7 +1052,14 @@
     document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.toggle('active', el.getAttribute('data-view') === v); });
     if (v === 'overview') refreshCounts();
     if (v === 'rooms') loadRooms();
-    if (['customers','products','suppliers'].indexOf(v) >= 0) { if (requireAuth()) { if (v === 'customers') renderGuides(); loadTable(v); } else { switchView('overview'); return; } }
+    if (['customers','products','suppliers'].indexOf(v) >= 0) {
+      if (requireAuth()) {
+        if (v === 'customers') renderGuides();
+        else if (v === 'products') renderPickGuides();
+        else if (v === 'suppliers') renderSupGuides();
+        loadTable(v);
+      } else { switchView('overview'); return; }
+    }
     if (v === 'shop') loadShop();
     if (v === 'orders') { if (requireAuth()) loadOrders(); else { switchView('overview'); return; } }
     if (v === 'aftersales') { if (requireAuth()) loadAfterSales(); else { switchView('overview'); return; } }
