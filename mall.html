@@ -171,7 +171,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
   function mdToHtml(md) {
-    var raw = window.marked ? window.marked.parse(md || '') : esc(md || '').replace(/\n/g, '<br>');
+    // breaks:true 让普通单换行也渲染成 <br>，否则备注里的多行会挤成一行
+    var raw = window.marked ? window.marked.parse(md || '', { breaks: true }) : esc(md || '').replace(/\n/g, '<br>');
     return window.DOMPurify ? window.DOMPurify.sanitize(raw) : raw;
   }
   function applySiteName(n) {
